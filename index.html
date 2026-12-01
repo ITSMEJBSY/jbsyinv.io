@@ -19,6 +19,15 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<!-- Fuse.js: fuzzy search -->
+<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+<!-- signature_pad: on-screen signatures -->
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.2.0/dist/signature_pad.umd.min.js"></script>
+<!-- driver.js: guided tours -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css"/>
+<script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+<!-- SweetAlert2: themed confirm dialogs -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 
 <style>
 :root{
@@ -595,6 +604,62 @@ img,canvas,svg,video{max-width:100%}
   .sidebar{padding-left:env(safe-area-inset-left)}
   .content{padding-bottom:env(safe-area-inset-bottom,0px)}
 }
+
+/* ===================== FEATURE LAYER: signature pad · guided tour · dialogs · phone tables ===================== */
+.sig-wrap{position:relative;z-index:2;background:#fff;border:1.5px dashed var(--border3);border-radius:var(--r12);overflow:hidden;-webkit-user-select:none;user-select:none}
+.sig-canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.sig-line{position:absolute;left:16px;right:16px;bottom:26px;border-bottom:1.5px solid #cfd5e3;pointer-events:none;display:flex;align-items:flex-end;gap:6px;color:#9aa4bd;font-size:11px;font-weight:600;padding-bottom:3px}
+.sig-line i{font-size:10px}
+.sig-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sig-who{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text)}
+.sig-exist{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r10);font-size:11px;color:var(--text2)}
+.sig-exist img{height:34px;max-width:120px;background:#fff;border-radius:6px;padding:2px 6px;object-fit:contain}
+.sig-note{font-size:11px;color:var(--text3);margin-top:10px;line-height:1.5}
+.btn-sm.signed{color:var(--green);border-color:rgba(16,185,129,.45)}
+.btn-save:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+mark.hl{background:rgba(59,130,246,.3);color:inherit;border-radius:3px;padding:0 1px}
+
+/* driver.js popover, matched to the app theme (follows light / dark) */
+.driver-popover.jbsy-tour{background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:var(--r12);box-shadow:0 18px 50px rgba(0,0,0,.55);font-family:var(--sans);padding:16px;min-width:250px;max-width:min(340px,calc(100vw - 24px))}
+.jbsy-tour .driver-popover-title{font-size:14px;font-weight:800;color:var(--text);font-family:var(--sans)}
+.jbsy-tour .driver-popover-description{font-size:12.5px;line-height:1.55;color:var(--text2);font-family:var(--sans)}
+.jbsy-tour .driver-popover-progress-text{font-size:11px;color:var(--text3);font-family:var(--sans)}
+.jbsy-tour .driver-popover-footer button{font-family:var(--sans);font-size:12px;font-weight:700;padding:7px 14px;border-radius:var(--r8);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);text-shadow:none}
+.jbsy-tour .driver-popover-footer button:hover{color:var(--text);background:var(--bg4)}
+.jbsy-tour .driver-popover-next-btn,.jbsy-tour .driver-popover-done-btn{background:linear-gradient(135deg,var(--accent),var(--accent2))!important;border-color:transparent!important;color:#fff!important}
+.jbsy-tour .driver-popover-close-btn{color:var(--text3)}
+.jbsy-tour button:focus{outline:none}
+.jbsy-tour button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.jbsy-tour .driver-popover-close-btn:hover{color:var(--text)}
+.driver-popover.jbsy-tour .driver-popover-arrow-side-left.driver-popover-arrow{border-left-color:var(--bg2)}
+.driver-popover.jbsy-tour .driver-popover-arrow-side-right.driver-popover-arrow{border-right-color:var(--bg2)}
+.driver-popover.jbsy-tour .driver-popover-arrow-side-top.driver-popover-arrow{border-top-color:var(--bg2)}
+.driver-popover.jbsy-tour .driver-popover-arrow-side-bottom.driver-popover-arrow{border-bottom-color:var(--bg2)}
+
+/* SweetAlert2 dialogs, matched to the app theme */
+.swal2-container{z-index:10050!important}
+.swal2-container.swal2-backdrop-show{background:rgba(5,7,9,.78)!important;backdrop-filter:blur(4px)}
+.jbsy-swal{background:var(--bg2)!important;color:var(--text)!important;border:1px solid var(--border2)!important;border-radius:var(--r16)!important;font-family:var(--sans)!important;padding:22px 20px 18px!important;width:min(420px,calc(100vw - 24px))!important}
+.jbsy-swal-title{font-size:17px!important;font-weight:800!important;color:var(--text)!important;padding:6px 0 0!important}
+.jbsy-swal-text{font-size:13px!important;color:var(--text2)!important;white-space:pre-line;line-height:1.55!important}
+.jbsy-swal .swal2-actions{gap:10px;margin-top:16px!important;flex-wrap:wrap}
+.jbsy-swal .swal2-icon{margin:10px auto 6px!important}
+.jbsy-swal-ok,.jbsy-swal-cancel{padding:9px 18px;border-radius:var(--r8);font-size:12.5px;font-weight:700;border:1px solid var(--border2);cursor:pointer;font-family:var(--sans)}
+.jbsy-swal-cancel{background:var(--bg3);color:var(--text2)}
+.jbsy-swal-ok{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.jbsy-swal-ok.danger{background:linear-gradient(135deg,#dc2626,#ef4444)}
+
+/* Phones: every table stacks into labelled cards, so nothing needs sideways scrolling */
+@media(max-width:640px){
+  .tbl-wrap{overflow:visible!important;background:transparent!important;border:none!important}
+  .tbl-wrap table,.tbl-wrap tbody{display:block;width:100%;min-width:0!important}
+  .tbl-wrap thead{display:none}
+  .tbl-wrap tbody tr{display:block;margin:0 0 10px;padding:4px 0;background:var(--bg2);border:1px solid var(--border)!important;border-radius:var(--r12)}
+  .tbl-wrap tbody td{display:block;position:relative;padding:8px 12px 8px 42%!important;min-height:34px;text-align:left;border:none!important;white-space:normal!important;word-break:break-word;max-width:100%}
+  .tbl-wrap tbody td::before{content:attr(data-label);position:absolute;left:12px;top:10px;width:34%;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);line-height:1.3}
+  .tbl-wrap tbody td[data-label=""]{padding-left:12px!important}
+  .tbl-wrap tbody td[data-label=""]::before{display:none}
+}
 </style>
 </head>
 <body>
@@ -789,6 +854,192 @@ function ToastStack(){
     ))
   );
 }
+/* ====================== LIBRARY LAYER: Fuse.js · signature_pad · driver.js · SweetAlert2 ====================== */
+const ISSUER_NAME='DANEL LUMANDAZ';
+
+/* ---- SweetAlert2: styled replacement for window.confirm (falls back to confirm if the CDN is down) ---- */
+async function askConfirm(text,opts){
+  opts=opts||{};
+  if(typeof Swal==='undefined')return confirm(text);
+  const danger=opts.danger!==undefined?opts.danger:/delete|wipe|remove|clear|discard|cannot be undone/i.test(String(text));
+  const r=await Swal.fire({
+    title:opts.title||'Please confirm',
+    text:String(text||''),
+    icon:opts.icon||(danger?'warning':'question'),
+    showCancelButton:true,
+    confirmButtonText:opts.confirm||(danger?'Yes, proceed':'Yes, continue'),
+    cancelButtonText:'Cancel',
+    reverseButtons:true,
+    focusCancel:danger,
+    buttonsStyling:false,
+    returnFocus:false,
+    customClass:{popup:'jbsy-swal',title:'jbsy-swal-title',htmlContainer:'jbsy-swal-text',confirmButton:'jbsy-swal-ok'+(danger?' danger':''),cancelButton:'jbsy-swal-cancel'}
+  });
+  return !!r.isConfirmed;
+}
+
+/* ---- Fuse.js: typo-tolerant search (substring fallback if the CDN is down) ---- */
+const INV_FUSE_KEYS=[{name:'id',weight:3},{name:'name',weight:2.5},{name:'serial',weight:2.5},{name:'user',weight:2},{name:'empId',weight:1.5},{name:'brand',weight:1.2},{name:'category',weight:.8},{name:'dept',weight:.8},{name:'position',weight:.6},{name:'location',weight:.6},{name:'email',weight:.6},{name:'contact',weight:.5}];
+const PAL_FUSE={keys:[{name:'label',weight:3},{name:'extra',weight:1},{name:'kind',weight:.3}],threshold:0.36,ignoreLocation:true,minMatchCharLength:2,includeScore:true,includeMatches:true};
+function useFuse(list,keys){
+  const loose=useMemo(()=>typeof Fuse==='undefined'?null:new Fuse(list,{keys,threshold:0.34,ignoreLocation:true,minMatchCharLength:2}),[list]);
+  const strict=useMemo(()=>typeof Fuse==='undefined'?null:new Fuse(list,{keys,threshold:0.12,ignoreLocation:true,minMatchCharLength:2}),[list]);
+  return useCallback(q=>{
+    q=String(q||'').trim();
+    if(!q)return null;
+    if(!loose){
+      const ql=q.toLowerCase();
+      return list.filter(o=>keys.some(k=>String(o[typeof k==='string'?k:k.name]==null?'':o[typeof k==='string'?k:k.name]).toLowerCase().includes(ql)));
+    }
+    /* queries with digits (tags, serials, IDs) must be near-exact; words may contain typos */
+    return (/\d/.test(q)?strict:loose).search(q).map(r=>r.item);
+  },[list,loose,strict]);
+}
+function hlLabel(label,idx){
+  if(!idx||!idx.length)return label;
+  const out=[];let p=0;
+  idx.forEach((rg,k)=>{const s=rg[0],e=rg[1];if(s<p)return;if(s>p)out.push(label.slice(p,s));out.push(R.createElement('mark',{key:k,className:'hl'},label.slice(s,e+1)));p=e+1});
+  if(p<label.length)out.push(label.slice(p));
+  return out;
+}
+
+/* ---- signature_pad: drawing component, trimming, key helpers ---- */
+function sigKey(name){return 'emp:'+String(name||'').trim().toLowerCase().replace(/\s+/g,' ')}
+function trimSig(canvas,maxW){
+  const w=canvas.width,hh=canvas.height,ctx=canvas.getContext('2d');
+  const d=ctx.getImageData(0,0,w,hh).data;let x0=w,y0=hh,x1=-1,y1=-1;
+  for(let y=0;y<hh;y++)for(let x=0;x<w;x++){if(d[(y*w+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)return null;
+  const pad=Math.round(Math.max(w,hh)*0.012)+4;
+  x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(hh-1,y1+pad);
+  const cw=x1-x0+1,ch=y1-y0+1,sc=cw>maxW?maxW/cw:1;
+  const out=document.createElement('canvas');out.width=Math.max(1,Math.round(cw*sc));out.height=Math.max(1,Math.round(ch*sc));
+  out.getContext('2d').drawImage(canvas,x0,y0,cw,ch,0,0,out.width,out.height);
+  return out.toDataURL('image/png');
+}
+function SigPad({padRef,height,onChange}){
+  const cv=useRef(null),wrap=useRef(null);
+  useEffect(()=>{
+    const canvas=cv.current;
+    if(!canvas||typeof SignaturePad==='undefined')return;
+    const pad=new SignaturePad(canvas,{penColor:'#10205c',minWidth:0.8,maxWidth:2.6,velocityFilterWeight:0.7,throttle:8,backgroundColor:'rgba(0,0,0,0)'});
+    const fit=()=>{
+      const r=Math.max(window.devicePixelRatio||1,1),data=pad.toData();
+      canvas.width=Math.round(canvas.offsetWidth*r);canvas.height=Math.round(canvas.offsetHeight*r);
+      canvas.getContext('2d').scale(r,r);
+      pad.clear();pad.fromData(data);
+    };
+    fit();
+    const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(canvas.offsetWidth)fit()}):null;
+    if(ro&&wrap.current)ro.observe(wrap.current);
+    pad.addEventListener('endStroke',()=>{if(onChange)onChange(!pad.isEmpty())});
+    if(padRef)padRef.current={
+      pad,canvas,
+      clear(){pad.clear();if(onChange)onChange(false)},
+      undo(){const d=pad.toData();if(d.length){d.pop();pad.fromData(d);if(onChange)onChange(!pad.isEmpty())}},
+      isEmpty:()=>pad.isEmpty(),
+      export:()=>pad.isEmpty()?null:trimSig(canvas,640)
+    };
+    return()=>{if(ro)ro.disconnect();pad.off();if(padRef)padRef.current=null};
+  },[]);
+  return R.createElement('div',{ref:wrap,className:'sig-wrap'},
+    R.createElement('canvas',{ref:cv,className:'sig-canvas',style:{height:height||170},'aria-label':'Signature drawing area'}),
+    R.createElement('div',{className:'sig-line'},R.createElement('i',{className:'fa-solid fa-xmark'}),R.createElement('span',null,'Sign here')));
+}
+function SignatureModal({target,existing,onClose,onSave,onRemove,by}){
+  const padRef=useRef(null);const[has,setHas]=useState(false);const[busy,setBusy]=useState(false);
+  async function save(){
+    const data=padRef.current&&padRef.current.export();
+    if(!data){toast('Draw a signature first','w');return}
+    setBusy(true);
+    try{await onSave({id:target.id,name:target.name,kind:target.kind,data,ts:fmtDate(),signedBy:by||''});onClose()}
+    finally{setBusy(false)}
+  }
+  return h('div',{className:'modal-veil',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
+    h('div',{className:'modal-box',style:{maxWidth:520}},
+      h('div',{className:'modal-hd'},h('div',{className:'modal-title'},h('i',{className:'fa-solid fa-signature'}),target.title||'Signature'),h('button',{type:'button',className:'modal-close',onClick:onClose},h('i',{className:'fa-solid fa-xmark'}))),
+      h('div',{className:'modal-bd'},
+        h('div',{className:'sig-who'},target.name),
+        existing&&h('div',{className:'sig-exist'},h('img',{src:existing.data,alt:'Current signature'}),h('span',null,'Signature on file. Saving a new one replaces it.')),
+        typeof SignaturePad==='undefined'
+          ?h('div',{className:'auth-err'},'The signature pad library did not load. Check your internet connection and reload.')
+          :h(SigPad,{padRef,height:190,onChange:setHas}),
+        h('div',{className:'sig-tools'},
+          h('button',{type:'button',className:'btn-sm',onClick:()=>padRef.current&&padRef.current.undo()},h('i',{className:'fa-solid fa-rotate-left'}),' Undo'),
+          h('button',{type:'button',className:'btn-sm',onClick:()=>padRef.current&&padRef.current.clear()},h('i',{className:'fa-solid fa-eraser'}),' Clear'),
+          existing&&onRemove&&h('button',{type:'button',className:'btn-sm danger',onClick:async()=>{if(await askConfirm('Remove the saved signature for '+target.name+'?'))onRemove(existing)}},h('i',{className:'fa-solid fa-trash'}),' Remove saved')),
+        h('div',{className:'sig-note'},'Draw with a finger, stylus or mouse. The signature is stored in this app\u2019s local database and is placed on the Equipment Accountability Form PDF.')),
+      h('div',{className:'modal-ft'},
+        h('button',{type:'button',className:'btn-cancel',onClick:onClose},'Cancel'),
+        h('button',{type:'button',className:'btn-save',disabled:!has||busy,onClick:save},h('i',{className:'fa-solid fa-check',style:{marginRight:6}}),'Save signature'))));
+}
+
+/* ---- driver.js: guided tours ---- */
+let _tour=null;
+function startTour(kind,ctx){
+  const drv=window.driver&&window.driver.js&&window.driver.js.driver;
+  if(!drv){toast('The guided tour library did not load','w');return}
+  try{if(_tour)_tour.destroy()}catch(e){}
+  ctx=ctx||{};
+  const mobile=window.matchMedia&&window.matchMedia('(max-width:900px)').matches;
+  const admin=!!ctx.isAdmin;
+  const st=(element,title,description,side)=>({element,popover:{title,description,side:side||'bottom',align:'start'}});
+  const PAGE={
+    dashboard:()=>[st('.stats-row','Live numbers','Totals, availability and alerts update as you add, assign and return equipment.')],
+    inventory:()=>[
+      st('.filter-bar .search-wrap','Typo-tolerant search','Search by tag, name, serial, employee or brand. Fuzzy matching still finds "lenvo" or "latitde". Results are ranked by relevance until you sort a column.'),
+      st('.filter-bar select.sel','Filters','Narrow the list by category, status or condition, then press Reset to clear everything.'),
+      st('.filter-bar button[title="Switch between table and cards"]','Table or cards','Flip the layout. Cards are the most comfortable view on a phone.'),
+      st('.tbl-wrap, .card-grid','Your assets','Open any record to see its full details'+(admin?', edit it, clone it or print its label.':'.'),'top')],
+    employees:()=>[
+      st('.filter-bar .search-wrap','Find people fast','Search by name, employee ID, department or position. Typos are fine.'),
+      st('.tile','Employee card','Everything assigned to one person, with the total value of their equipment.','top'),
+      st('.tile .tile-actions','Sign and print the form','Form PDF builds the Equipment Accountability Form'+(admin?'. Tap Sign to capture the employee signature on screen; it is placed on the form automatically.':'.'),'top')],
+    checkout:()=>[
+      st('.panel','Process a transaction','Pick an asset, choose Check-Out or Check-In and fill in the employee details.','right'),
+      admin?st('#sig-checkout','Capture a signature','Let the employee sign on screen with a finger, stylus or mouse. It is saved against their name and reused on the Accountability Form.','top'):null]
+  };
+  const pageSteps=(PAGE[ctx.tab]?PAGE[ctx.tab]():[]).filter(Boolean);
+  const intro=[
+    mobile?st('.topbar .ham','Menu','Tap the menu button to switch between pages.'):st('.sb-nav','Navigation','Move between Dashboard, Equipment, Scanner, Check-In/Out, Employees, Licenses and more.','right'),
+    st('.kbd-btn','Search everything','Search assets, pages and actions in one place'+(mobile?'.':' (Ctrl+K). Typos are fine.')),
+    st('button[aria-label="Toggle theme"]','Light or dark','Switch the theme to suit your screen and lighting.'),
+    admin?st('.topbar .btn-add','Add an asset','Register new equipment from anywhere in the app.'):null,
+    st('button[title="Notifications"]','Alerts','Warranty expiry, missing items, low stock and recent activity show up here.'),
+    st('.info-banner','Page help','Every page starts with a short note on what it is for.')
+  ].filter(Boolean);
+  let steps=(kind==='page'&&pageSteps.length)?pageSteps:[...intro,...pageSteps];
+  steps=steps.filter(s=>document.querySelector(s.element));
+  if(!steps.length)return;
+  _tour=drv({
+    showProgress:true,animate:true,smoothScroll:true,allowClose:true,overlayOpacity:0.72,stagePadding:6,stageRadius:10,
+    popoverClass:'jbsy-tour',nextBtnText:'Next',prevBtnText:'Back',doneBtnText:'Done',progressText:'{{current}} / {{total}}',
+    steps,
+    onDestroyed:()=>{try{localStorage.setItem('jbsy_tour_done','1')}catch(e){}}
+  });
+  _tour.drive();
+}
+
+/* ---- phone tables: label every cell so tables can stack as cards on small screens ---- */
+(function(){
+  let t=0;
+  function run(){
+    document.querySelectorAll('.tbl-wrap table').forEach(tb=>{
+      const ths=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.replace(/\s+/g,' ').trim());
+      tb.querySelectorAll('tbody tr').forEach(tr=>{
+        [...tr.children].forEach((td,i)=>{
+          if(td.tagName!=='TD')return;
+          const l=td.colSpan>1?'':(ths[i]||'');
+          if(td.getAttribute('data-label')!==l)td.setAttribute('data-label',l);
+        });
+      });
+    });
+  }
+  const schedule=()=>{clearTimeout(t);t=setTimeout(run,50)};
+  if(typeof MutationObserver!=='undefined')new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('resize',schedule);
+})();
+
 function AuthScreen({onLogin,users,setUsers}){
   const[tab,setTab]=useState('login');
   const[lUser,setLU]=useState('');const[lPass,setLP]=useState('');const[lErr,setLE]=useState('');
@@ -1282,7 +1533,7 @@ function ViewModal({item,open,onClose,onEdit,canEdit}){
   );
 }
 function InventoryTab({inventory,onAdd,onEdit,onDelete,onView,onClone,isAdmin}){
-  const[view,setView]=useState(()=>{try{return localStorage.getItem('jbsy_view')||'table'}catch(e){return 'table'}});
+  const[view,setView]=useState(()=>{try{return localStorage.getItem('jbsy_view')||(window.matchMedia&&window.matchMedia('(max-width:640px)').matches?'cards':'table')}catch(e){return 'table'}});
   function switchView(){const v=view==='table'?'cards':'table';setView(v);try{localStorage.setItem('jbsy_view',v)}catch(e){}}
   const[q,setQ]=useState('');
   const[fCat,setFC]=useState('');
@@ -1296,7 +1547,7 @@ function InventoryTab({inventory,onAdd,onEdit,onDelete,onView,onClone,isAdmin}){
   async function bulkDelete(){
     if(!isAdmin)return;
     if(!selected.size)return;
-    if(!confirm(`Delete ${selected.size} selected asset(s)? This cannot be undone.`))return;
+    if(!await askConfirm(`Delete ${selected.size} selected asset(s)? This cannot be undone.`))return;
     for(const id of selected)await onDelete(id,true);
     setSelected(new Set());
     toast(`${selected.size} asset(s) deleted.`,'i');
@@ -1306,20 +1557,22 @@ function InventoryTab({inventory,onAdd,onEdit,onDelete,onView,onClone,isAdmin}){
     const headers=['Tag','Name','Category','Serial','Brand','Status','Employee Name','Employee ID','Position / Title','Immediate Head','Employment Status','Purpose of Use','Department / Branch','Contact Number','Company Email','Location','Purchase Date','Warranty','Cost','Condition','Accessories Included','Notes'];
     downloadCSV('JBSY_Export',headers,rows.map(i=>[i.id,i.name,i.category,i.serial||'',i.brand||'',i.status,i.user||'',i.empId||'',i.position||'',i.immHead||'',i.empStatus||'',i.purpose||'',i.dept||'',i.contact||'',i.email||'',i.location||'',i.purchaseDate||'',i.warrantyDate||'',i.cost||0,i.condition||'',i.accessories||'',i.notes||'']));
   }
-  function toggleSort(col){if(sortCol===col)setSD(p=>p==='asc'?'desc':'asc');else{setSC(col);setSD('asc')}}
+  function toggleSort(col){setManualSort(true);if(sortCol===col)setSD(p=>p==='asc'?'desc':'asc');else{setSC(col);setSD('asc')}}
+  const[manualSort,setManualSort]=useState(false);
+  const invSearch=useFuse(inventory,INV_FUSE_KEYS);
   const filtered=useMemo(()=>{
     let arr=[...inventory];
-    if(q){const ql=q.toLowerCase();arr=arr.filter(i=>[i.id,i.name,i.serial||'',i.user||'',i.empId||'',i.position||'',i.dept||'',i.contact||'',i.email||'',i.brand||''].some(v=>v.toLowerCase().includes(ql)))}
+    if(q.trim()){arr=invSearch(q)||arr}
     if(fCat)arr=arr.filter(i=>i.category===fCat);
     if(fSt) arr=arr.filter(i=>i.status===fSt);
     if(fCo) arr=arr.filter(i=>i.condition===fCo);
-    arr.sort((a,b)=>{
+    if(!(q.trim()&&!manualSort))arr.sort((a,b)=>{
       let av=a[sortCol]||'',bv=b[sortCol]||'';
       if(sortCol==='cost'){av=parseFloat(av)||0;bv=parseFloat(bv)||0;return sortDir==='asc'?av-bv:bv-av}
       return sortDir==='asc'?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));
     });
     return arr;
-  },[inventory,q,fCat,fSt,fCo,sortCol,sortDir]);
+  },[inventory,q,fCat,fSt,fCo,sortCol,sortDir,invSearch,manualSort]);
   const SortIcon=({col})=>R.createElement('i',{
     className:'fa-solid fa-'+(sortCol!==col?'sort':sortDir==='asc'?'sort-up':'sort-down'),
     style:{marginLeft:4,fontSize:9,opacity:sortCol===col?1:.35,cursor:'pointer'},
@@ -1340,7 +1593,7 @@ function InventoryTab({inventory,onAdd,onEdit,onDelete,onView,onClone,isAdmin}){
         R.createElement('option',{value:''},'All Statuses'),...statuses.map(s=>R.createElement('option',{key:s},s))),
       R.createElement('select',{className:'sel',value:fCo,onChange:e=>setFCo(e.target.value)},
         R.createElement('option',{value:''},'All Conditions'),...conds.map(c=>R.createElement('option',{key:c},c))),
-      R.createElement('button',{className:'btn-sm',onClick:()=>{setQ('');setFC('');setFS('');setFCo('');setSelected(new Set())}},R.createElement('i',{className:'fa-solid fa-rotate',style:{marginRight:5}}),'Reset'),
+      R.createElement('button',{className:'btn-sm',onClick:()=>{setQ('');setFC('');setFS('');setFCo('');setManualSort(false);setSelected(new Set())}},R.createElement('i',{className:'fa-solid fa-rotate',style:{marginRight:5}}),'Reset'),
       R.createElement('button',{className:'btn-sm',onClick:exportSelectedCSV,title:'Export to CSV',style:{color:'var(--green)',borderColor:'var(--green)'}},R.createElement('i',{className:'fa-solid fa-file-csv',style:{marginRight:5}}),'CSV'),
       R.createElement('button',{className:'btn-sm',onClick:switchView,title:'Switch between table and cards'},R.createElement('i',{className:'fa-solid '+(view==='table'?'fa-grip':'fa-table-list'),style:{marginRight:5}}),view==='table'?'Cards':'Table'),
       R.createElement('span',{style:{fontSize:11,color:'var(--text3)',marginLeft:'auto'}},filtered.length,' record'+(filtered.length!==1?'s':''))
@@ -1601,7 +1854,8 @@ function ScannerTab({inventory,onLog,onAdd,isAdmin}){
     )
   );
 }
-function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin}){
+function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin,saveSignature,currentUser}){
+  const sigRef=useRef(null);const[sigHas,setSigHas]=useState(false);
   const[assetId,setAI]=useState('');
   const[action,setAct]=useState('Check-Out');
   const[user,setUser]=useState('');
@@ -1627,11 +1881,18 @@ function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin}){
     setInventory(p=>p.map(x=>x.id===item.id?item:x));
     setAuditLogs(p=>[log,...p]);
     setUser('');setEmpId('');setPosition('');setImmHead('');setEmpStatus('');setPurpose('');setDept('');setContact('');setEmail('');setLoc('');setNotes('');setAI('');
-    toast(`${item.id} ${action==='Check-Out'?'checked out':'returned'}.`,'s');
+    let signed=false;
+    if(action==='Check-Out'&&sigRef.current&&!sigRef.current.isEmpty()){
+      const data=sigRef.current.export();
+      if(data&&user&&user.trim()){await saveSignature({id:sigKey(user),name:user.trim(),kind:'employee',data,ts:fmtDate(),signedBy:(currentUser&&(currentUser.name||currentUser.username))||''},true);signed=true}
+      else toast('Enter the employee name to keep the signature','w');
+    }
+    if(sigRef.current)sigRef.current.clear();
+    toast(`${item.id} ${action==='Check-Out'?'checked out':'returned'}${signed?' · signature saved':''}.`,'s');
   }
   async function clearLog(){
     if(!isAdmin)return;
-    if(!confirm('Clear audit history?'))return;
+    if(!await askConfirm('Clear audit history?'))return;
     await dbClear('auditLogs');
     setAuditLogs([]);
     toast('Audit log cleared.','i');
@@ -1684,6 +1945,12 @@ function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin}){
           ),
           R.createElement('div',{className:'fg'},R.createElement('label',null,'Notes'),
             R.createElement('textarea',{className:'fc',rows:2,placeholder:'Condition, reason…',value:notes,onChange:e=>setNotes(e.target.value)})
+          ),
+          action==='Check-Out'&&R.createElement('div',{className:'fg',id:'sig-checkout'},R.createElement('label',null,'Employee signature (optional)'),
+            typeof SignaturePad==='undefined'?R.createElement('div',{className:'auth-err'},'Signature pad did not load.'):R.createElement(SigPad,{padRef:sigRef,height:150,onChange:setSigHas}),
+            R.createElement('div',{className:'sig-tools'},
+              R.createElement('button',{type:'button',className:'btn-sm',onClick:()=>sigRef.current&&sigRef.current.undo()},R.createElement('i',{className:'fa-solid fa-rotate-left'}),' Undo'),
+              R.createElement('button',{type:'button',className:'btn-sm',onClick:()=>sigRef.current&&sigRef.current.clear()},R.createElement('i',{className:'fa-solid fa-eraser'}),' Clear'))
           ),
           R.createElement('button',{onClick:submit,style:{width:'100%',padding:'10px',borderRadius:'var(--r8)',border:'none',background:'linear-gradient(135deg,var(--accent),var(--accent2))',color:'#fff',fontSize:13,fontWeight:700}},
             R.createElement('i',{className:'fa-solid fa-right-left',style:{marginRight:8}}),'Process Transaction')
@@ -1752,7 +2019,7 @@ function MaintenanceTab({inventory,maintLogs,setMaintLogs,setInventory,isAdmin})
   }
   async function clearLog(){
     if(!isAdmin)return;
-    if(!confirm('Clear all maintenance records?'))return;
+    if(!await askConfirm('Clear all maintenance records?'))return;
     await dbClear('maintLogs');setMaintLogs([]);toast('Maintenance log cleared.','i');
   }
   const displayed=filterStatus?maintLogs.filter(m=>filterStatus==='resolved'?m.resolved:!m.resolved):maintLogs;
@@ -2037,7 +2304,7 @@ function ReportsTab({inventory,auditLogs,maintLogs,isAdmin}){
   }
   async function wipeAll(){
     if(!isAdmin)return;
-    if(!confirm('⚠️ Wipe ALL inventory, audit logs, maintenance records, licenses, stock and audit records? This cannot be undone.'))return;
+    if(!await askConfirm('⚠️ Wipe ALL inventory, audit logs, maintenance records, licenses, stock and audit records? This cannot be undone.'))return;
     await dbClear('inventory');await dbClear('auditLogs');await dbClear('maintLogs');
     for(const t of EXTRA_TABLES)await dbClear(t);
     toast('All data wiped.','w');window.location.reload();
@@ -2134,7 +2401,7 @@ function UsersTab({users,setUsers,currentUser}){
   const[nErr,setNErr]=useState('');
   async function remove(username){
     if(username===currentUser.username){toast('Cannot delete your own account','w');return}
-    if(!confirm(`Remove user "${username}"?`))return;
+    if(!await askConfirm(`Remove user "${username}"?`))return;
     await dbDel('users',username);
     setUsers(p=>p.filter(x=>x.username!==username));
     toast('User removed','i');
@@ -2243,9 +2510,19 @@ function App(){
   const[stocktakes,setStocktakes]=useState([]);
   const[palette,setPalette]=useState(false);
   const[pwOpen,setPwOpen]=useState(false);
+  const[signatures,setSignatures]=useState([]);
+  const[sigTarget,setSigTarget]=useState(null);
+  const sigMap=useMemo(()=>new Map(signatures.map(x=>[x.id,x])),[signatures]);
   const[loadError,setLoadError]=useState('');
   const[theme,setTheme]=useState(()=>{try{return localStorage.getItem('jbsy_theme')||'dark'}catch(e){return 'dark'}});
   useEffect(()=>{document.body.classList.toggle('light',theme==='light');try{localStorage.setItem('jbsy_theme',theme)}catch(e){}},[theme]);
+  useEffect(()=>{
+    if(!currentUser||!loaded)return;
+    let seen='1';try{seen=localStorage.getItem('jbsy_tour_done')}catch(e){}
+    if(seen)return;
+    const t=setTimeout(()=>startTour('overview',{tab:'dashboard',isAdmin}),1200);
+    return()=>clearTimeout(t);
+  },[currentUser,loaded]);
   useEffect(()=>{
     const f=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(p=>!p)}};
     window.addEventListener('keydown',f);return()=>window.removeEventListener('keydown',f);
@@ -2255,8 +2532,8 @@ function App(){
     (async()=>{
      try{
       await openDB();
-      const[lic,stk,takes]=await Promise.all(EXTRA_TABLES.map(t=>{const r=db.exec(`SELECT * FROM ${t}`);return r.length?r[0].values.map(v=>Object.fromEntries(r[0].columns.map((c,i)=>[c,v[i]]))):[]}));
-      setLicenses(lic);setStock(stk);setStocktakes(takes.reverse());
+      const[lic,stk,takes,sigs]=await Promise.all(EXTRA_TABLES.map(t=>{const r=db.exec(`SELECT * FROM ${t}`);return r.length?r[0].values.map(v=>Object.fromEntries(r[0].columns.map((c,i)=>[c,v[i]]))):[]}));
+      setLicenses(lic);setStock(stk);setStocktakes(takes.reverse());setSignatures(sigs||[]);
       const[inv,aud,maint,usr,act]=await Promise.all([dbAll('inventory'),dbAll('auditLogs'),dbAll('maintLogs'),dbAll('users'),dbAll('activity')]);
       setInventory(inv);setAuditLogs(aud);setMaintLogs(maint);setUsers(usr);setActivity(act);
       syncUidCounter(inv);
@@ -2300,7 +2577,7 @@ function App(){
   }
   async function handleDelete(id,skipConfirm){
     if(!isAdmin)return;
-    if(skipConfirm!==true&&!confirm(`Delete asset ${id}?`))return;
+    if(skipConfirm!==true&&!await askConfirm(`Delete asset ${id}?`))return;
     await dbDel('inventory',id);
     setInventory(p=>p.filter(x=>x.id!==id));
     const logEntry={msg:`Deleted asset ${id}`,ts:fmtDate(),color:'var(--red)'};
@@ -2323,6 +2600,19 @@ function App(){
   }
   function openEdit(item){if(!isAdmin)return;setEditItem(item);setModalOpen(true);setViewItem(null)}
   function openView(item){setViewItem(item)}
+  function runTour(kind){startTour(kind,{tab,isAdmin})}
+  async function saveSignature(rec,quiet){
+    if(!isAdmin)return;
+    await xPut('signatures',rec);
+    setSignatures(p=>p.some(x=>x.id===rec.id)?p.map(x=>x.id===rec.id?rec:x):[...p,rec]);
+    if(!quiet)toast('Signature saved.','s');
+  }
+  async function removeSignature(rec){
+    if(!isAdmin)return;
+    await xDel('signatures',rec.id);
+    setSignatures(p=>p.filter(x=>x.id!==rec.id));
+    setSigTarget(null);toast('Signature removed.','i');
+  }
   function login(u){setCurrentUser(u)}
   function logout(){setCurrentUser(null);sessionStorage.removeItem('jbsy_sess')}
   const TABS_ALL=[
@@ -2361,12 +2651,15 @@ function App(){
       template
     }),
     R.createElement(CommandPalette,{open:palette,onClose:()=>setPalette(false),tabs:TABS,inventory,onTab:setTab,onView:openView,actions:[
-      ...(isAdmin?[{label:'Add new asset',icon:'fa-plus',run:()=>openAdd()}]:[]),
+      ...(isAdmin?[{label:'Add new asset',icon:'fa-plus',run:()=>openAdd()},{label:'Set issuer signature (Accountability Form)',icon:'fa-signature',run:()=>setSigTarget({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Issuer signature'})}]:[]),
       {label:'Toggle light / dark theme',icon:'fa-circle-half-stroke',run:()=>setTheme(t=>t==='dark'?'light':'dark')},
+      {label:'Take the guided tour',icon:'fa-route',run:()=>runTour('overview')},
+      {label:'Tips for this page',icon:'fa-circle-question',run:()=>runTour('page')},
       {label:'Change my password',icon:'fa-lock',run:()=>setPwOpen(true)},
       {label:'Sign out',icon:'fa-right-from-bracket',run:logout}
     ]}),
     pwOpen&&R.createElement(PasswordModal,{user:currentUser,setUsers,onClose:()=>setPwOpen(false)}),
+    isAdmin&&sigTarget&&R.createElement(SignatureModal,{key:sigTarget.id,target:sigTarget,existing:sigMap.get(sigTarget.id),onClose:()=>setSigTarget(null),onSave:saveSignature,onRemove:removeSignature,by:currentUser.name||currentUser.username}),
     R.createElement(ViewModal,{item:viewItem,open:!!viewItem,onClose:()=>setViewItem(null),onEdit:item=>{setViewItem(null);openEdit(item)},canEdit:isAdmin}),
     R.createElement('div',{className:'app-shell'},
       R.createElement('div',{className:'sb-overlay '+(sidebarOpen?'show':''),onClick:()=>setSidebarOpen(false)}),
@@ -2413,6 +2706,7 @@ function App(){
             R.createElement('button',{className:'btn-icon kbd-btn',onClick:()=>setPalette(true),title:'Search (Ctrl+K)','aria-label':'Search'},R.createElement('i',{className:'fa-solid fa-magnifying-glass'}),R.createElement('kbd',null,'Ctrl K')),
             R.createElement('button',{className:'btn-icon',onClick:()=>setTheme(t=>t==='dark'?'light':'dark'),title:'Light / dark theme','aria-label':'Toggle theme'},R.createElement('i',{key:theme,className:'scale-in fa-solid '+(theme==='dark'?'fa-sun':'fa-moon')})),
             R.createElement('button',{className:'btn-icon hide-sm',onClick:()=>setPwOpen(true),title:'Change my password','aria-label':'Change my password'},R.createElement('i',{className:'fa-solid fa-lock'})),
+            R.createElement('button',{className:'btn-icon hide-sm',onClick:()=>runTour('page'),title:'Guided tour','aria-label':'Guided tour'},R.createElement('i',{className:'fa-solid fa-circle-question'})),
             isAdmin && R.createElement('button',{className:'btn-add',onClick:()=>openAdd()},R.createElement('i',{className:'fa-solid fa-plus'}),'Add Asset'),
             R.createElement('button',{className:'btn-icon hide-sm',onClick:()=>setTab('reports'),title:'Export & Backup'},R.createElement('i',{className:'fa-solid fa-database'})),
             R.createElement('div',{style:{position:'relative'}},
@@ -2496,12 +2790,12 @@ function App(){
           tab==='dashboard'&&R.createElement(DashboardTab,{inventory,auditLogs,maintLogs,activity}),
           tab==='inventory'&&R.createElement(InventoryTab,{inventory,onAdd:openAdd,onEdit:openEdit,onDelete:handleDelete,onView:openView,onClone:openClone,isAdmin}),
           tab==='stocktake'&&R.createElement(StocktakeTab,{inventory,setInventory,stocktakes,setStocktakes,setActivity,isAdmin,currentUser}),
-          tab==='employees'&&R.createElement(EmployeesTab,{inventory,licenses,setInventory,setAuditLogs,setActivity,isAdmin,onView:openView}),
+          tab==='employees'&&R.createElement(EmployeesTab,{inventory,licenses,setInventory,setAuditLogs,setActivity,isAdmin,onView:openView,signatures:sigMap,onSign:setSigTarget}),
           tab==='lifecycle'&&R.createElement(LifecycleTab,{inventory}),
           tab==='licenses'&&R.createElement(LicensesTab,{licenses,setLicenses,setActivity,isAdmin}),
           tab==='stock'&&R.createElement(StockTab,{stock,setStock,setActivity,isAdmin}),
           tab==='scanner'&&R.createElement(ScannerTab,{inventory,onAdd:openAdd,isAdmin}),
-          tab==='checkout'&&R.createElement(CheckoutTab,{inventory,auditLogs,setAuditLogs,setInventory,isAdmin}),
+          tab==='checkout'&&R.createElement(CheckoutTab,{inventory,auditLogs,setAuditLogs,setInventory,isAdmin,saveSignature,currentUser}),
           tab==='maintenance'&&R.createElement(MaintenanceTab,{inventory,maintLogs,setMaintLogs,setInventory,isAdmin}),
           tab==='reports'&&R.createElement(ReportsTab,{inventory,auditLogs,maintLogs,isAdmin}),
           tab==='users'&&isAdmin&&R.createElement(UsersTab,{users,setUsers,currentUser})
@@ -2511,7 +2805,7 @@ function App(){
   );
 }
 const h=R.createElement;
-const EXTRA_TABLES=['licenses','stock','stocktakes'];
+const EXTRA_TABLES=['licenses','stock','stocktakes','signatures'];
 function migrateDB(){
   db.run(`
     CREATE TABLE IF NOT EXISTS inventory (id TEXT PRIMARY KEY, name TEXT, category TEXT, serial TEXT, brand TEXT, status TEXT, user TEXT, location TEXT, purchaseDate TEXT, warrantyDate TEXT, cost REAL, condition TEXT, notes TEXT, attachment TEXT);
@@ -2522,6 +2816,7 @@ function migrateDB(){
     CREATE TABLE IF NOT EXISTS licenses (id TEXT PRIMARY KEY, name TEXT, vendor TEXT, seats INTEGER, assignees TEXT, renewalDate TEXT, cost REAL, notes TEXT);
     CREATE TABLE IF NOT EXISTS stock (id TEXT PRIMARY KEY, name TEXT, category TEXT, qty INTEGER, minQty INTEGER, location TEXT, notes TEXT);
     CREATE TABLE IF NOT EXISTS stocktakes (id TEXT PRIMARY KEY, ts TEXT, scope TEXT, expected INTEGER, found INTEGER, missing TEXT, auditor TEXT);
+    CREATE TABLE IF NOT EXISTS signatures (id TEXT PRIMARY KEY, name TEXT, kind TEXT, data TEXT, ts TEXT, signedBy TEXT);
   `);
   ['attachment','empId','position','immHead','empStatus','purpose','dept','contact','email','photo','accessories'].forEach(c=>{try{db.run(`ALTER TABLE inventory ADD COLUMN ${c} TEXT`)}catch(e){}});
   ['passwordHash','created'].forEach(c=>{try{db.run(`ALTER TABLE users ADD COLUMN ${c} TEXT`)}catch(e){}});
@@ -2613,7 +2908,8 @@ function nextEafNo(d){
   try{n=(parseInt(localStorage.getItem('jbsy_eaf_seq'),10)||0)+1;localStorage.setItem('jbsy_eaf_seq',String(n))}catch(e){n=Math.floor(Date.now()/1000)%10000}
   return 'EAF-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+String(n).padStart(4,'0');
 }
-async function accountabilityPDF(name,items,licenses){
+async function accountabilityPDF(name,items,licenses,sigs){
+  sigs=sigs||{};
   if(!window.jspdf){toast('PDF library not loaded','e');return}
   const{jsPDF,AcroFormTextField,AcroFormCheckBox}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
   const CO='JBSY FOOD AND BEVERAGES CORP';
@@ -2627,7 +2923,7 @@ async function accountabilityPDF(name,items,licenses){
   const money=v=>(parseFloat(v)||0).toLocaleString('en-PH',{minimumFractionDigits:2});
   const nameParts=String(name||'').replace(/[,.]/g,' ').split(/\s+/).filter(Boolean);
   const initials=[...new Set([0,1,nameParts.length-1])].filter(k=>k>=0&&k<nameParts.length).map(k=>nameParts[k][0].toUpperCase()).join('');
-  const ISSUER='DANEL LUMANDAZ',HR='',ACCT='';
+  const ISSUER=ISSUER_NAME,HR='',ACCT='';
   let y=TOP,fid=0,endX=L,endY=y;
   /* fillable form fields (positions in mm -> points) */
   const addText=(x,fy,w,h,val,fname,o)=>{
@@ -2644,7 +2940,12 @@ async function accountabilityPDF(name,items,licenses){
     const f=new AcroFormCheckBox();f.fieldName=fname;f.Rect=[x*K,fy*K,s*K,s*K];f.appearanceState='Off';
     doc.addField(f);
   };
+  const addSig=(d,data)=>{
+    try{const p=doc.getImageProperties(data);const mw=d.cell.width-4,mh=d.cell.height-3;let w=mw,hh=w*p.height/p.width;if(hh>mh){hh=mh;w=hh*p.width/p.height}
+      doc.addImage(data,'PNG',d.cell.x+(d.cell.width-w)/2,d.cell.y+(d.cell.height-hh)/2,w,hh,undefined,'FAST')}catch(e){console.warn('signature skipped',e)}
+  };
   const F=(n,v,al)=>{v=v==null?'':String(v);return{content:v,fn:n,fv:v,al:al}};
+  const S=(n,sig)=>({content:'',fn:n,fv:'',sig:sig||''});
   const ensure=h=>{if(y+h>BOT){doc.addPage();y=TOP}};
   const heading=t=>{ensure(14);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(0);doc.text(t,L,y);y+=6};
   const rich=(parts,x,maxW,size,lh)=>{
@@ -2673,8 +2974,8 @@ async function accountabilityPDF(name,items,licenses){
       styles:{font:'helvetica',fontSize:9,textColor:0,lineColor:0,lineWidth:0.2,cellPadding:{top:2,bottom:2,left:2,right:2},valign:'middle',overflow:'linebreak',minCellHeight:8},
       headStyles:{fillColor:[242,242,242],textColor:0,fontStyle:'normal',valign:'top'},
       willDrawCell:d=>{const r=d.cell.raw;if(d.section==='body'&&r&&typeof r==='object'&&r.fn){r.ml=d.cell.text.length>1;d.cell.text=[]}},
-      didDrawCell:d=>{const r=d.cell.raw;if(d.section==='body'&&r&&typeof r==='object'&&r.fn)
-        tf?addText(d.cell.x+0.5,d.cell.y+1,d.cell.width-1,6.2,r.fv,r.fn,{multi:false,align:r.al}):addText(d.cell.x+0.5,d.cell.y+0.5,d.cell.width-1,d.cell.height-1,r.fv,r.fn,{multi:!!r.ml,align:r.al})}},o));
+      didDrawCell:d=>{const r=d.cell.raw;if(d.section==='body'&&r&&typeof r==='object'&&r.fn){if(r.sig){addSig(d,r.sig);return}
+        tf?addText(d.cell.x+0.5,d.cell.y+1,d.cell.width-1,6.2,r.fv,r.fn,{multi:false,align:r.al}):addText(d.cell.x+0.5,d.cell.y+0.5,d.cell.width-1,d.cell.height-1,r.fv,r.fn,{multi:!!r.ml,align:r.al})}}},o));
     y=doc.lastAutoTable.finalY;
   };
 
@@ -2730,8 +3031,8 @@ async function accountabilityPDF(name,items,licenses){
   y+=12;
   heading('Part D. Acknowledgment of Receipt');
   tbl({head:[['Role','Name','Signature','Date']],body:[
-    ['Received by\n(Employee)',F('D_received_name',emp.name),F('D_received_signature',''),F('D_received_date',dateStr)],
-    ['Issued by (IT / Admin / Supervisor)',F('D_issued_name',ISSUER),F('D_issued_signature',''),F('D_issued_date',dateStr)],
+    ['Received by\n(Employee)',F('D_received_name',emp.name),S('D_received_signature',sigs.employee),F('D_received_date',dateStr)],
+    ['Issued by (IT / Admin / Supervisor)',F('D_issued_name',ISSUER),S('D_issued_signature',sigs.issuer),F('D_issued_date',dateStr)],
     ['Noted by (HR)',F('D_noted_name',HR),F('D_noted_signature',''),F('D_noted_date','')],
     ['Recorded by\n(Accounting)',F('D_recorded_name',ACCT),F('D_recorded_signature',''),F('D_recorded_date','')]],
     topFields:true,columnStyles:{0:{cellWidth:42},1:{cellWidth:46},2:{cellWidth:52},3:{cellWidth:42}},
@@ -2771,18 +3072,21 @@ async function accountabilityPDF(name,items,licenses){
   doc.save('Accountability_'+name.replace(/[^\w]+/g,'_')+'.pdf');
   toast('Accountability form created (fillable)','s');
 }
-function EmployeesTab({inventory,licenses,setInventory,setAuditLogs,setActivity,isAdmin,onView}){
+function EmployeesTab({inventory,licenses,setInventory,setAuditLogs,setActivity,isAdmin,onView,signatures,onSign}){
   const[q,setQ]=useState('');
   const people=useMemo(()=>{
     const m=new Map();
     inventory.forEach(i=>{const n=holderOf(i);if(!n)return;if(!m.has(n))m.set(n,[]);m.get(n).push(i)});
     return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
   },[inventory]);
-  const shown=people.filter(([n,it])=>(n+' '+(it[0].empId||'')+' '+(it[0].dept||'')).toLowerCase().includes(q.toLowerCase()));
+  const peopleRows=useMemo(()=>people.map(p=>({name:p[0],empId:p[1][0].empId||'',dept:p[1][0].dept||'',position:p[1][0].position||'',email:p[1][0].email||'',entry:p})),[people]);
+  const peopleSearch=useFuse(peopleRows,[{name:'name',weight:3},{name:'empId',weight:2},{name:'dept',weight:1},{name:'position',weight:.7},{name:'email',weight:.7}]);
+  const shown=q.trim()?(peopleSearch(q)||peopleRows).map(r=>r.entry):people;
+  const issuerSig=signatures&&signatures.get('issuer:main');
   async function offboard(name,items){
     if(!isAdmin)return;
     const seats=licenses.filter(l=>namesOf(l).includes(name)).map(l=>l.name);
-    if(!confirm(`Return all ${items.length} item(s) held by ${name}?`+(seats.length?`\n\nAlso remember to reclaim licenses: ${seats.join(', ')}`:'')))return;
+    if(!await askConfirm(`Return all ${items.length} item(s) held by ${name}?`+(seats.length?`\n\nAlso remember to reclaim licenses: ${seats.join(', ')}`:'')))return;
     for(const old of items){
       const item={...old,status:old.status==='In Use'?'Available':old.status,user:'Unassigned',empId:'',position:'',immHead:'',empStatus:'',purpose:'',dept:'',contact:'',email:'',photo:''};
       await dbPut('inventory',item);
@@ -2797,11 +3101,12 @@ function EmployeesTab({inventory,licenses,setInventory,setAuditLogs,setActivity,
   return h('div',{className:'tab-pane'},
     h('div',{className:'filter-bar'},
       h('div',{className:'search-wrap'},h('i',{className:'fa-solid fa-magnifying-glass'}),h('input',{className:'search-inp',placeholder:'Search employee, ID or department…',value:q,onChange:e=>setQ(e.target.value)})),
+      isAdmin&&h('button',{className:'btn-sm'+(issuerSig?' signed':''),onClick:()=>onSign({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Issuer signature'}),title:'Signature printed under Issued by on the Accountability Form'},h('i',{className:'fa-solid fa-pen-nib',style:{marginRight:5}}),issuerSig?'Issuer signature set':'Issuer signature'),
       h('span',{className:'count'},shown.length+' employee'+(shown.length!==1?'s':''))
     ),
     shown.length===0?h('div',{className:'panel'},h(Empty,{icon:'fa-id-badge',text:'No equipment is assigned to anyone yet.'})):
     h('div',{className:'card-grid'},shown.map(([name,items],x)=>{
-      const f=items[0],seats=licenses.filter(l=>namesOf(l).includes(name));
+      const f=items[0],seats=licenses.filter(l=>namesOf(l).includes(name)),sg=signatures&&signatures.get(sigKey(name));
       return h('div',{key:name,className:'tile',style:{animationDelay:x*50+'ms'}},
         h('div',{className:'tile-top'},items.some(i=>i.photo)?h('img',{className:'sb-avatar',src:items.find(i=>i.photo).photo,alt:'',style:{objectFit:'cover'}}):h('div',{className:'sb-avatar'},name[0].toUpperCase()),
           h('div',{className:'grow'},h('div',{className:'tile-title'},name),h('div',{className:'tile-sub'},[f.empId,f.position,f.dept].filter(Boolean).join(' · ')||'No details'))),
@@ -2809,7 +3114,8 @@ function EmployeesTab({inventory,licenses,setInventory,setAuditLogs,setActivity,
         h('div',{className:'chips'},items.map(i=>h('button',{key:i.id,className:'chip',onClick:()=>onView(i),title:i.name},i.id+' · '+i.name)),
           seats.map(l=>h('span',{key:l.id,className:'chip lic'},h('i',{className:'fa-solid fa-key'}),' '+l.name))),
         h('div',{className:'tile-actions'},
-          h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses)},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
+          h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses,{employee:sg&&sg.data,issuer:issuerSig&&issuerSig.data})},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
+          isAdmin&&h('button',{className:'btn-sm'+(sg?' signed':''),onClick:()=>onSign({id:sigKey(name),name,kind:'employee',title:'Employee signature'})},h('i',{className:'fa-solid fa-signature'}),sg?' Signed':' Sign'),
           isAdmin&&h('button',{className:'btn-sm danger',onClick:()=>offboard(name,items)},h('i',{className:'fa-solid fa-user-minus'}),' Offboard'))
       );
     }))
@@ -2883,7 +3189,7 @@ function useRecords(table,setRows,setActivity,label){
     setEdit(null);toast('Saved.','s');
   }
   async function remove(r){
-    if(!confirm(`Delete ${label} "${r.name}"?`))return;
+    if(!await askConfirm(`Delete ${label} "${r.name}"?`))return;
     await xDel(table,r.id);setRows(p=>p.filter(x=>x.id!==r.id));toast('Deleted.','i');
   }
   return{edit,setEdit,save,remove};
@@ -2967,7 +3273,7 @@ function StocktakeTab({inventory,setInventory,stocktakes,setStocktakes,setActivi
   const toggle=id=>setSession({...session,found:session.found.includes(id)?session.found.filter(x=>x!==id):[...session.found,id]});
   async function finish(){
     const missing=expected.filter(i=>!session.found.includes(i.id));
-    if(!confirm(`Finish audit? ${found.length} found, ${missing.length} not found.`+(mark&&missing.length?' Unfound assets will be marked Missing.':'')))return;
+    if(!await askConfirm(`Finish audit? ${found.length} found, ${missing.length} not found.`+(mark&&missing.length?' Unfound assets will be marked Missing.':'')))return;
     const rec={id:'st-'+Date.now(),ts:fmtDate(),scope:session.scope,expected:expected.length,found:found.length,missing:missing.map(i=>i.id).join(', '),auditor:currentUser.name||currentUser.username};
     await xPut('stocktakes',rec);setStocktakes(p=>[rec,...p]);
     if(mark)for(const m of missing){const item={...m,status:'Missing'};await dbPut('inventory',item);setInventory(p=>p.map(x=>x.id===item.id?item:x))}
@@ -2979,7 +3285,7 @@ function StocktakeTab({inventory,setInventory,stocktakes,setStocktakes,setActivi
       h('div',{className:'panel-body filter-inline'},
         h('select',{className:'sel',value:scope,onChange:e=>setScope(e.target.value)},h('option',{value:''},'All locations'),locations.map(l=>h('option',{key:l},l))),
         h('button',{className:'btn-add',onClick:start},h('i',{className:'fa-solid fa-play'}),'Start Audit'))),
-    isAdmin&&session&&h('div',{className:'panel mb20'},h(Head,{icon:'fa-barcode',title:'Auditing: '+session.scope},h('button',{className:'btn-sm',onClick:()=>{if(confirm('Discard this audit?'))setSession(null)}},'Discard')),
+    isAdmin&&session&&h('div',{className:'panel mb20'},h(Head,{icon:'fa-barcode',title:'Auditing: '+session.scope},h('button',{className:'btn-sm',onClick:async()=>{if(await askConfirm('Discard this audit?'))setSession(null)}},'Discard')),
       h('div',{className:'panel-body'},
         h('div',{className:'ring-row'},h(Ring,{pct,color:pct===100?'var(--green)':'var(--accent2)',label:pct+'%',sub:found.length+' / '+expected.length}),
           h('div',{className:'grow'},
@@ -2997,13 +3303,21 @@ function CommandPalette({open,onClose,tabs,inventory,onTab,onView,actions}){
   const[q,setQ]=useState('');const[sel,setSel]=useState(0);
   useEffect(()=>{if(open){setQ('');setSel(0)}},[open]);
   useEffect(()=>{const el=document.querySelector('.pal-item.on');if(el)el.scrollIntoView({block:'nearest'})},[sel]);
+  const assetItems=useMemo(()=>inventory.map(i=>({icon:'fa-laptop',label:`${i.id} — ${i.name}`,kind:'Asset',extra:[i.serial,i.user,i.dept,i.brand,i.empId].filter(Boolean).join(' '),run:()=>onView(i)})),[inventory]);
+  const assetFuse=useMemo(()=>typeof Fuse==='undefined'?null:new Fuse(assetItems,PAL_FUSE),[assetItems]);
   if(!open)return null;
-  const ql=q.toLowerCase();
-  const list=[
+  const ql=q.trim().toLowerCase();
+  const base=[
     ...actions.map(a=>({icon:a.icon,label:a.label,kind:'Action',run:a.run})),
-    ...tabs.map(t=>({icon:t.icon,label:t.label,kind:'Go to',run:()=>onTab(t.id)})),
-    ...(ql?inventory.map(i=>({icon:'fa-laptop',label:`${i.id} — ${i.name}`,kind:'Asset',extra:[i.serial,i.user,i.dept].join(' '),run:()=>onView(i)})):[])
-  ].filter(x=>(x.label+' '+(x.extra||'')).toLowerCase().includes(ql)).slice(0,30);
+    ...tabs.map(t=>({icon:t.icon,label:t.label,kind:'Go to',run:()=>onTab(t.id)}))
+  ];
+  let list;
+  if(!ql)list=base.slice(0,30);
+  else{
+    const baseHits=typeof Fuse==='undefined'?base.filter(x=>x.label.toLowerCase().includes(ql)).map(item=>({item,score:0})):new Fuse(base,PAL_FUSE).search(ql);
+    const assetHits=assetFuse?assetFuse.search(ql,{limit:20}):assetItems.filter(x=>(x.label+' '+x.extra).toLowerCase().includes(ql)).slice(0,20).map(item=>({item,score:0}));
+    list=[...baseHits,...assetHits].sort((a,b)=>(a.score||0)-(b.score||0)).map(r=>{const m=r.matches&&r.matches.find(x=>x.key==='label');return{...r.item,hl:m&&m.indices}}).slice(0,30);
+  }
   const go=x=>{if(!x)return;onClose();x.run()};
   return h('div',{className:'modal-veil pal-veil',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
     h('div',{className:'modal-box pal',style:{maxWidth:560}},
@@ -3014,7 +3328,7 @@ function CommandPalette({open,onClose,tabs,inventory,onTab,onView,actions}){
         else if(e.key==='Escape')onClose();
       }}),
       h('div',{className:'pal-list'},list.length===0?h('div',{className:'empty'},h('p',null,'No matches')):
-        list.map((x,i)=>h('button',{key:i,className:'pal-item'+(i===sel?' on':''),onMouseMove:()=>setSel(i),onClick:()=>go(x)},h('i',{className:'fa-solid '+x.icon}),h('span',null,x.label),h('em',null,x.kind)))),
+        list.map((x,i)=>h('button',{key:i,className:'pal-item'+(i===sel?' on':''),onMouseMove:()=>setSel(i),onClick:()=>go(x)},h('i',{className:'fa-solid '+x.icon}),h('span',null,hlLabel(x.label,x.hl)),h('em',null,x.kind)))),
       h('div',{className:'pal-ft'},'↑ ↓ to move · Enter to open · Esc to close')
     ));
 }
