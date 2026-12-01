@@ -649,6 +649,39 @@ mark.hl{background:rgba(59,130,246,.3);color:inherit;border-radius:3px;padding:0
 .jbsy-swal-ok{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
 .jbsy-swal-ok.danger{background:linear-gradient(135deg,#dc2626,#ef4444)}
 
+/* Custody history + offload */
+.tl{position:relative;padding-left:32px;margin:4px 0}
+.tl::before{content:'';position:absolute;left:11px;top:8px;bottom:14px;width:2px;background:linear-gradient(var(--accent2),var(--purple),transparent);transform-origin:top;animation:lineDraw 1s ease both}
+@keyframes lineDraw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.tl-item{position:relative;padding-bottom:14px;animation:slideRight .45s ease both}
+.tl-dot{position:absolute;left:-32px;top:2px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;box-shadow:0 0 0 4px var(--bg2)}
+.tl-dot.now::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);animation:ringPulse 1.8s ease-out infinite}
+.tl-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r10);padding:10px 12px;transition:transform .15s,border-color .15s}
+.tl-card:hover{transform:translateX(3px);border-color:var(--c)}
+.tl-top{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text2)}
+.tl-date{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.tl-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;margin:4px 0}
+.tl-to{color:var(--green)}
+.tl-meta{font-size:10.5px;color:var(--text3);line-height:1.5}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cn{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:20px;background:var(--bg3);border:1px solid var(--border2);font-size:11px;max-width:100%;animation:scaleIn .3s ease both}
+.cn b{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cn.now{border-color:var(--green);color:var(--green);animation:scaleIn .3s ease both,nowGlow 2s ease-in-out infinite}
+@keyframes nowGlow{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.4)}50%{box-shadow:0 0 0 5px rgba(16,185,129,0)}}
+.ca{color:var(--text3);font-size:10px;animation:arrowFlow 1.4s ease-in-out infinite}
+@keyframes arrowFlow{0%,100%{transform:translateX(0);opacity:.4}50%{transform:translateX(4px);opacity:1}}
+.seg{display:inline-flex;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r8);padding:3px;gap:2px}
+.seg button{border:none;background:transparent;color:var(--text2);font-size:11px;font-weight:600;padding:6px 12px;border-radius:6px;transition:all .15s}
+.seg button.on{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(37,99,235,.35)}
+.tile{position:relative;overflow:hidden}
+.tile::after{content:'';position:absolute;inset:0;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(59,130,246,.11),transparent 60%);opacity:0;transition:opacity .25s;pointer-events:none}
+.tile:hover::after{opacity:1}
+.tile.clk{cursor:pointer}
+.tile.gone{opacity:.85;border-style:dashed}
+.cust-banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,rgba(37,99,235,.14),rgba(139,92,246,.12));border:1px solid var(--border2);border-radius:var(--r12);padding:12px 16px;margin-bottom:14px;font-size:12px;color:var(--text2);animation:fadeIn .4s ease both}
+.off-row{display:grid;grid-template-columns:1.2fr 90px 1.2fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);animation:slideRight .3s ease both}
+.off-row .fc{padding:7px 9px;font-size:12px}
+@media(max-width:640px){.off-row{grid-template-columns:1fr}}
 /* Phones: every table stacks into labelled cards, so nothing needs sideways scrolling */
 @media(max-width:640px){
   .tbl-wrap{overflow:visible!important;background:transparent!important;border:none!important}
@@ -1428,7 +1461,7 @@ function AssetModal({open,onClose,onSave,editing,inventory, initialSerial, templ
     )
   );
 }
-function ViewModal({item,open,onClose,onEdit,canEdit}){
+function ViewModal({item,open,onClose,onEdit,canEdit,custody,onJourney}){
   const [showPreview, setShowPreview] = useState(false);
   const barcodeRef=useRef(null);
   const qrRef=useRef(null);
@@ -1486,6 +1519,7 @@ function ViewModal({item,open,onClose,onEdit,canEdit}){
           R.createElement('div',null,R.createElement('div',{style:{fontSize:10,color:'var(--text3)',marginBottom:3}},'Status'),R.createElement(Badge,{s:item.status})),
           R.createElement('div',null,R.createElement('div',{style:{fontSize:10,color:'var(--text3)',marginBottom:3}},'Condition'),R.createElement(CondBadge,{c:item.condition})),
           row('Employee Name',item.user),
+          row('Previous Owner',(custody&&custody.find(e=>e.fromName&&e.fromName!=='Storage'&&e.fromName!==holderOf(item))||{}).fromName),
           row('Employee ID',item.empId),
           row('Position / Title',item.position),
           row('Immediate Head',item.immHead),
@@ -1505,6 +1539,11 @@ function ViewModal({item,open,onClose,onEdit,canEdit}){
           R.createElement('div',{style:{fontSize:10,color:'var(--text3)',marginBottom:5}},'Notes'),
           R.createElement('div',{style:{fontSize:12,color:'var(--text2)',background:'var(--bg3)',borderRadius:'var(--r8)',padding:'10px 12px',border:'1px solid var(--border)'}},item.notes)
         ),
+        (custody&&custody.length>0)&&R.createElement('div',{style:{marginTop:14,borderTop:'1px solid var(--border)',paddingTop:12}},
+          R.createElement('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}},
+            R.createElement('div',{style:{fontSize:10,color:'var(--text3)',fontWeight:700,letterSpacing:'.05em',textTransform:'uppercase'}},'Ownership History · '+custody.length),
+            R.createElement('button',{className:'btn-sm',onClick:()=>{onClose();onJourney&&onJourney(item.id)}},R.createElement('i',{className:'fa-solid fa-route'}),' Full journey')),
+          R.createElement(Timeline,{evts:custody,compact:true,max:3})),
         item.attachment && R.createElement('div',{style:{marginTop:14,borderTop:'1px solid var(--border)',paddingTop:12}},
           R.createElement('div',{style:{fontSize:10,color:'var(--text3)',marginBottom:8}},'Accountability Form'),
           R.createElement('div', {style:{display:'flex', gap:'8px', marginBottom:showPreview ? '12px' : '0'}},
@@ -1854,7 +1893,7 @@ function ScannerTab({inventory,onLog,onAdd,isAdmin}){
     )
   );
 }
-function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin,saveSignature,currentUser}){
+function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,setCustody,isAdmin,saveSignature,currentUser}){
   const sigRef=useRef(null);const[sigHas,setSigHas]=useState(false);
   const[assetId,setAI]=useState('');
   const[action,setAct]=useState('Check-Out');
@@ -1873,6 +1912,7 @@ function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin,save
     if(!assetId){toast('Select an asset','w');return}
     const item={...inventory.find(x=>x.id===assetId)};
     if(!item){return}
+    const was=holderOf(item)?{name:holderOf(item),empId:item.empId,dept:item.dept}:null;
     if(action==='Check-Out'){if(user&&user!==item.user)item.photo='';item.status='In Use';if(user)item.user=user;item.empId=empId;item.position=position;item.immHead=immHead;item.empStatus=empStatus;item.purpose=purpose;item.dept=dept;item.contact=contact;item.email=email;if(loc)item.location=loc}
     else{item.status='Available';item.photo='';item.user='Unassigned';item.empId='';item.position='';item.immHead='';item.empStatus='';item.purpose='';item.dept='';item.contact='';item.email='';if(loc)item.location=loc}
     const log={timestamp:fmtDate(),tag:item.id,name:item.name,action,user:action==='Check-Out'?(user||'N/A'):(loc||'Storage'),notes:notes||'—'};
@@ -1880,6 +1920,9 @@ function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,isAdmin,save
     await dbAdd('auditLogs',log);
     setInventory(p=>p.map(x=>x.id===item.id?item:x));
     setAuditLogs(p=>[log,...p]);
+    {const by=(currentUser&&(currentUser.name||currentUser.username))||'',nm=(user||'').trim();
+     if(action==='Check-Out'){if(nm&&(!was||was.name!==nm))await logCustody(setCustody,item,was?'Transfer':'Assign',was,{name:nm,empId,dept},{handledBy:by,notes:notes||''})}
+     else if(was)await logCustody(setCustody,item,'Return',was,{name:'Storage'},{handledBy:by,notes:notes||''})}
     setUser('');setEmpId('');setPosition('');setImmHead('');setEmpStatus('');setPurpose('');setDept('');setContact('');setEmail('');setLoc('');setNotes('');setAI('');
     let signed=false;
     if(action==='Check-Out'&&sigRef.current&&!sigRef.current.isEmpty()){
@@ -2479,7 +2522,8 @@ const TAB_INFO = {
   checkout: { title: "Custody Tracking", text: "The digital sign-out sheet. Assign equipment to employees (name, ID, position, department, contact and email), track locations, and maintain an immutable audit history of all check-ins and check-outs." },
   maintenance: { title: "Repair Log", text: "Track broken equipment, log repair costs, and assign technicians. Logging a ticket automatically sets the asset to 'Under Maintenance'." },
   reports: { title: "Exports & Backups", text: "Generate PDF reports, export to Excel, print barcode stickers, and download/restore full database backups (.db or .json)." },
-  employees: { title: "People & Offboarding", text: "See what each employee holds, print an accountability form, and return everything in one step when someone leaves." },
+  employees: { title: "People & Offloading", text: "See what each employee holds, print an accountability form, and offload equipment when someone leaves: return it to storage or hand each unit to a new owner. Former holders are kept on record." },
+  custody: { title: "Custody History", text: "A permanent ledger of who held each unit, who it came from and who received it next. Open any unit to see its full journey." },
   lifecycle: { title: "Lifecycle & Depreciation", text: "Straight-line book value per asset, replacement dates and a four-year replacement budget." },
   licenses: { title: "Software Licenses", text: "Track seats, assignees, renewal dates and annual spend." },
   stock: { title: "Spares & Consumables", text: "Count chargers, docks, cables and other spares, with reorder alerts." },
@@ -2512,6 +2556,8 @@ function App(){
   const[pwOpen,setPwOpen]=useState(false);
   const[signatures,setSignatures]=useState([]);
   const[sigTarget,setSigTarget]=useState(null);
+  const[custody,setCustody]=useState([]);
+  const[journey,setJourney]=useState(null);
   const sigMap=useMemo(()=>new Map(signatures.map(x=>[x.id,x])),[signatures]);
   const[loadError,setLoadError]=useState('');
   const[theme,setTheme]=useState(()=>{try{return localStorage.getItem('jbsy_theme')||'dark'}catch(e){return 'dark'}});
@@ -2532,8 +2578,8 @@ function App(){
     (async()=>{
      try{
       await openDB();
-      const[lic,stk,takes,sigs]=await Promise.all(EXTRA_TABLES.map(t=>{const r=db.exec(`SELECT * FROM ${t}`);return r.length?r[0].values.map(v=>Object.fromEntries(r[0].columns.map((c,i)=>[c,v[i]]))):[]}));
-      setLicenses(lic);setStock(stk);setStocktakes(takes.reverse());setSignatures(sigs||[]);
+      const[lic,stk,takes,sigs,cust]=await Promise.all(EXTRA_TABLES.map(t=>{const r=db.exec(`SELECT * FROM ${t}`);return r.length?r[0].values.map(v=>Object.fromEntries(r[0].columns.map((c,i)=>[c,v[i]]))):[]}));
+      setLicenses(lic);setStock(stk);setStocktakes(takes.reverse());setSignatures(sigs||[]);setCustody((cust||[]).sort((a,b)=>(b.at||0)-(a.at||0)));
       const[inv,aud,maint,usr,act]=await Promise.all([dbAll('inventory'),dbAll('auditLogs'),dbAll('maintLogs'),dbAll('users'),dbAll('activity')]);
       setInventory(inv);setAuditLogs(aud);setMaintLogs(maint);setUsers(usr);setActivity(act);
       syncUidCounter(inv);
@@ -2565,7 +2611,9 @@ function App(){
     if(!isAdmin)return;
     const isEdit=!!editItem;
     if(isEdit&&editItem.id!==form.id){await dbDel('inventory',editItem.id);setInventory(p=>p.filter(x=>x.id!==editItem.id))}
+    const bf=isEdit?holderOf(editItem):'',af=holderOf(form);
     await dbPut('inventory',form);
+    if(bf!==af)await logCustody(setCustody,form,bf&&af?'Transfer':af?'Assign':'Return',bf?{name:bf,empId:editItem.empId,dept:editItem.dept}:null,af?{name:af,empId:form.empId,dept:form.dept}:{name:'Storage'},{handledBy:currentUser.name||currentUser.username,notes:'Changed from asset record'});
     setInventory(p=>{const idx=p.findIndex(x=>x.id===form.id);if(idx>=0){const n=[...p];n[idx]=form;return n}return[...p,form]});
     const msg=isEdit?`Updated: ${form.name} (${form.id})`:`Added: ${form.name} (${form.id})`;
     const logEntry={msg,ts:fmtDate(),color:isEdit?'var(--cyan)':'var(--green)'};
@@ -2623,6 +2671,7 @@ function App(){
     {id:'maintenance',label:'Maintenance',icon:'fa-screwdriver-wrench',section:'Manage'},
     {id:'stocktake',label:'Physical Audit',icon:'fa-clipboard-check',section:'Manage'},
     {id:'employees',label:'Employees',icon:'fa-id-badge',section:'Enterprise'},
+    {id:'custody',label:'Custody History',icon:'fa-clock-rotate-left',section:'Enterprise'},
     {id:'lifecycle',label:'Lifecycle',icon:'fa-hourglass-half',section:'Enterprise'},
     {id:'licenses',label:'Licenses',icon:'fa-key',section:'Enterprise'},
     {id:'stock',label:'Spares & Stock',icon:'fa-boxes-stacked',section:'Enterprise'},
@@ -2630,7 +2679,7 @@ function App(){
     {id:'users',label:'User Accounts',icon:'fa-users',section:'Data'},
   ];
   const TABS = TABS_ALL.filter(t => isAdmin || t.id !== 'users');
-  const PAGE_TITLES={dashboard:'Dashboard',inventory:'Equipment Inventory',scanner:'Barcode & QR Scanner',checkout:'Check-In / Check-Out',maintenance:'Maintenance Log',reports:'Export & Backup',users:'User Accounts',stocktake:'Physical Audit',employees:'Employees',lifecycle:'Lifecycle & Depreciation',licenses:'Software Licenses',stock:'Spares & Stock'};
+  const PAGE_TITLES={dashboard:'Dashboard',inventory:'Equipment Inventory',scanner:'Barcode & QR Scanner',checkout:'Check-In / Check-Out',maintenance:'Maintenance Log',reports:'Export & Backup',users:'User Accounts',stocktake:'Physical Audit',employees:'Employees',custody:'Custody History',lifecycle:'Lifecycle & Depreciation',licenses:'Software Licenses',stock:'Spares & Stock'};
   if(!loaded)return R.createElement('div',{style:{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'100dvh',flexDirection:'column',gap:16,color:'var(--text2)'}},
     R.createElement('i',{className:'fa-solid fa-server',style:{fontSize:36,color:'var(--accent2)',animation:'pulse 1.5s infinite'}}),
     R.createElement('div',{style:{fontSize:14,fontWeight:600}},loadError?'Could not load the database: '+loadError:'Loading JBSY Inventory…'),
@@ -2660,7 +2709,8 @@ function App(){
     ]}),
     pwOpen&&R.createElement(PasswordModal,{user:currentUser,setUsers,onClose:()=>setPwOpen(false)}),
     isAdmin&&sigTarget&&R.createElement(SignatureModal,{key:sigTarget.id,target:sigTarget,existing:sigMap.get(sigTarget.id),onClose:()=>setSigTarget(null),onSave:saveSignature,onRemove:removeSignature,by:currentUser.name||currentUser.username}),
-    R.createElement(ViewModal,{item:viewItem,open:!!viewItem,onClose:()=>setViewItem(null),onEdit:item=>{setViewItem(null);openEdit(item)},canEdit:isAdmin}),
+    R.createElement(ViewModal,{item:viewItem,open:!!viewItem,onClose:()=>setViewItem(null),onEdit:item=>{setViewItem(null);openEdit(item)},canEdit:isAdmin,custody:viewItem?custody.filter(c=>c.tag===viewItem.id):[],onJourney:setJourney}),
+    journey&&R.createElement(UnitJourney,{tag:journey,inventory,custody,onClose:()=>setJourney(null),onView:openView}),
     R.createElement('div',{className:'app-shell'},
       R.createElement('div',{className:'sb-overlay '+(sidebarOpen?'show':''),onClick:()=>setSidebarOpen(false)}),
       R.createElement('aside',{className:'sidebar '+(sidebarOpen?'open':'')},
@@ -2790,12 +2840,13 @@ function App(){
           tab==='dashboard'&&R.createElement(DashboardTab,{inventory,auditLogs,maintLogs,activity}),
           tab==='inventory'&&R.createElement(InventoryTab,{inventory,onAdd:openAdd,onEdit:openEdit,onDelete:handleDelete,onView:openView,onClone:openClone,isAdmin}),
           tab==='stocktake'&&R.createElement(StocktakeTab,{inventory,setInventory,stocktakes,setStocktakes,setActivity,isAdmin,currentUser}),
-          tab==='employees'&&R.createElement(EmployeesTab,{inventory,licenses,setInventory,setAuditLogs,setActivity,isAdmin,onView:openView,signatures:sigMap,onSign:setSigTarget}),
+          tab==='employees'&&R.createElement(EmployeesTab,{inventory,licenses,custody,setCustody,setInventory,setAuditLogs,setActivity,isAdmin,currentUser,onView:openView,onJourney:setJourney,signatures:sigMap,onSign:setSigTarget}),
+          tab==='custody'&&R.createElement(CustodyTab,{inventory,custody,setCustody,auditLogs,isAdmin,onJourney:setJourney}),
           tab==='lifecycle'&&R.createElement(LifecycleTab,{inventory}),
           tab==='licenses'&&R.createElement(LicensesTab,{licenses,setLicenses,setActivity,isAdmin}),
           tab==='stock'&&R.createElement(StockTab,{stock,setStock,setActivity,isAdmin}),
           tab==='scanner'&&R.createElement(ScannerTab,{inventory,onAdd:openAdd,isAdmin}),
-          tab==='checkout'&&R.createElement(CheckoutTab,{inventory,auditLogs,setAuditLogs,setInventory,isAdmin,saveSignature,currentUser}),
+          tab==='checkout'&&R.createElement(CheckoutTab,{inventory,auditLogs,setAuditLogs,setInventory,setCustody,isAdmin,saveSignature,currentUser}),
           tab==='maintenance'&&R.createElement(MaintenanceTab,{inventory,maintLogs,setMaintLogs,setInventory,isAdmin}),
           tab==='reports'&&R.createElement(ReportsTab,{inventory,auditLogs,maintLogs,isAdmin}),
           tab==='users'&&isAdmin&&R.createElement(UsersTab,{users,setUsers,currentUser})
@@ -2805,7 +2856,7 @@ function App(){
   );
 }
 const h=R.createElement;
-const EXTRA_TABLES=['licenses','stock','stocktakes','signatures'];
+const EXTRA_TABLES=['licenses','stock','stocktakes','signatures','custody'];
 function migrateDB(){
   db.run(`
     CREATE TABLE IF NOT EXISTS inventory (id TEXT PRIMARY KEY, name TEXT, category TEXT, serial TEXT, brand TEXT, status TEXT, user TEXT, location TEXT, purchaseDate TEXT, warrantyDate TEXT, cost REAL, condition TEXT, notes TEXT, attachment TEXT);
@@ -2817,6 +2868,7 @@ function migrateDB(){
     CREATE TABLE IF NOT EXISTS stock (id TEXT PRIMARY KEY, name TEXT, category TEXT, qty INTEGER, minQty INTEGER, location TEXT, notes TEXT);
     CREATE TABLE IF NOT EXISTS stocktakes (id TEXT PRIMARY KEY, ts TEXT, scope TEXT, expected INTEGER, found INTEGER, missing TEXT, auditor TEXT);
     CREATE TABLE IF NOT EXISTS signatures (id TEXT PRIMARY KEY, name TEXT, kind TEXT, data TEXT, ts TEXT, signedBy TEXT);
+    CREATE TABLE IF NOT EXISTS custody (id TEXT PRIMARY KEY, tag TEXT, assetName TEXT, type TEXT, fromName TEXT, fromEmpId TEXT, fromDept TEXT, toName TEXT, toEmpId TEXT, toDept TEXT, reason TEXT, condition TEXT, handledBy TEXT, notes TEXT, ts TEXT, at INTEGER);
   `);
   ['attachment','empId','position','immHead','empStatus','purpose','dept','contact','email','photo','accessories'].forEach(c=>{try{db.run(`ALTER TABLE inventory ADD COLUMN ${c} TEXT`)}catch(e){}});
   ['passwordHash','created'].forEach(c=>{try{db.run(`ALTER TABLE users ADD COLUMN ${c} TEXT`)}catch(e){}});
@@ -3072,38 +3124,136 @@ async function accountabilityPDF(name,items,licenses,sigs){
   doc.save('Accountability_'+name.replace(/[^\w]+/g,'_')+'.pdf');
   toast('Accountability form created (fillable)','s');
 }
-function EmployeesTab({inventory,licenses,setInventory,setAuditLogs,setActivity,isAdmin,onView,signatures,onSign}){
-  const[q,setQ]=useState('');
+const CUSTODY_TYPES={Assign:['fa-user-plus','var(--green)'],Transfer:['fa-right-left','var(--cyan)'],Return:['fa-box-archive','var(--amber)'],Offload:['fa-user-minus','var(--purple)']};
+const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+const fmtAt=(at,ts)=>at?new Date(at).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}):(ts||'');
+const fmtDur=ms=>{const d=Math.floor(ms/864e5);return d<1?'<1 day':d<31?d+' d':d<365?Math.round(d/30)+' mo':(d/365).toFixed(1)+' yr'};
+async function logCustody(setCustody,item,type,from,to,extra){
+  const r={id:'C'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tag:item.id,assetName:item.name,type,
+    fromName:from?from.name:'',fromEmpId:from&&from.empId||'',fromDept:from&&from.dept||'',
+    toName:to?to.name:'',toEmpId:to&&to.empId||'',toDept:to&&to.dept||'',
+    reason:'',condition:'',handledBy:'',notes:'',ts:fmtDate(),at:Date.now(),...extra};
+  await xPut('custody',r);setCustody(p=>[r,...p].sort((a,b)=>(b.at||0)-(a.at||0)));return r;
+}
+function holdings(ev){
+  const out=[];let cur=null;const f=ev[0];
+  if(f&&f.fromName&&f.fromName!=='Storage')cur={name:f.fromName,empId:f.fromEmpId,dept:f.fromDept,start:null};
+  ev.forEach(e=>{
+    if(cur){cur.end=e.at;cur.to=e.toName;cur.reason=e.reason;out.push(cur);cur=null}
+    if(e.toName&&e.toName!=='Storage')cur={name:e.toName,empId:e.toEmpId,dept:e.toDept,start:e.at,by:e.handledBy};
+  });
+  if(cur)out.push(cur);return out;
+}
+function Timeline({evts,compact,max}){
+  const list=max?evts.slice(0,max):evts;
+  return h('div',{className:'tl'},list.map((e,i)=>{const[ic,col]=CUSTODY_TYPES[e.type]||CUSTODY_TYPES.Transfer;
+    return h('div',{key:e.id,className:'tl-item',style:{animationDelay:i*90+'ms','--c':col}},
+      h('span',{className:'tl-dot'+(i===0?' now':''),style:{background:col}},h('i',{className:'fa-solid '+ic})),
+      h('div',{className:'tl-card'},
+        h('div',{className:'tl-top'},h('strong',null,e.type),h('span',{className:'tl-date'},fmtAt(e.at,e.ts))),
+        h('div',{className:'tl-flow'},h('span',null,e.fromName||'New asset'),h('i',{className:'fa-solid fa-arrow-right ca'}),h('span',{className:'tl-to'},e.toName||'—')),
+        !compact&&h('div',{className:'tl-meta'},[e.reason&&'Reason: '+e.reason,e.condition&&'Condition: '+e.condition,e.handledBy&&'By '+e.handledBy,e.notes].filter(Boolean).join(' · ')||'—')));
+  }));
+}
+function Chain({hs,now,max}){
+  const sh=max&&hs.length>max?hs.slice(-max):hs,cut=hs.length-sh.length;
+  return h('div',{className:'chain'},cut>0&&h('span',{className:'cn'},'+'+cut+' earlier'),
+    sh.map((x,i)=>h(Fragment,{key:i},(i>0||cut>0)&&h('i',{className:'fa-solid fa-arrow-right ca'}),
+      h('span',{className:'cn'+(i===sh.length-1&&x.name===now?' now':''),style:{animationDelay:i*80+'ms'}},h('b',null,ini(x.name)),x.name))),
+    sh.length===0&&h('span',{className:'hint'},'No holders yet'));
+}
+function UnitJourney({tag,inventory,custody,onClose,onView}){
+  const it=inventory.find(i=>i.id===tag),all=custody.filter(c=>c.tag===tag);
+  const asc=all.slice().sort((a,b)=>(a.at||0)-(b.at||0)),hs=holdings(asc),now=it?holderOf(it):'';
+  const heldMs=hs.reduce((t,x)=>t+(x.start?(x.end||Date.now())-x.start:0),0);
+  return h('div',{className:'modal-veil',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
+    h('div',{className:'modal-box',style:{maxWidth:640}},
+      h('div',{className:'modal-hd'},h('div',{className:'modal-title'},h('i',{className:'fa-solid fa-route'}),'Unit Journey · '+tag),h('button',{className:'modal-close',onClick:onClose},h('i',{className:'fa-solid fa-xmark'}))),
+      h('div',{className:'modal-bd'},
+        h('div',{className:'tile-title',style:{fontSize:16}},(it&&it.name)||(all[0]&&all[0].assetName)||tag),
+        h('div',{className:'tile-sub',style:{margin:'4px 0 14px'}},now?'Currently with '+now:'Currently in storage'+(it?'':' · record deleted')),
+        h('div',{className:'stats-row',style:{marginBottom:14}},h(Stat,{label:'Holders',val:hs.length}),h(Stat,{label:'Movements',val:all.length}),h(Stat,{label:'Total time held',val:heldMs?fmtDur(heldMs):'—'})),
+        h(Chain,{hs,now}),
+        h('div',{style:{height:16}}),
+        all.length?h(Timeline,{evts:all}):h(Empty,{icon:'fa-clock-rotate-left',text:'No custody history yet.'})),
+      h('div',{className:'modal-ft'},
+        h('button',{className:'btn-cancel',onClick:()=>downloadCSV('JBSY_Custody_'+tag,['Date','Type','From','To','Reason','Condition','Handled By','Notes'],asc.map(e=>[e.ts,e.type,e.fromName,e.toName,e.reason,e.condition,e.handledBy,e.notes]))},h('i',{className:'fa-solid fa-file-csv',style:{marginRight:6}}),'CSV'),
+        it&&h('button',{className:'btn-cancel',onClick:()=>{onClose();onView(it)}},'Open asset'),
+        h('button',{className:'btn-save',onClick:onClose},'Close'))));
+}
+function OffloadModal({name,items,others,licenses,setInventory,setAuditLogs,setActivity,setCustody,by,onClose}){
+  const[reason,setReason]=useState('Resignation');const[notes,setNotes]=useState('');const[busy,setBusy]=useState(false);const[bulk,setBulk]=useState('');
+  const[plan,setPlan]=useState(()=>Object.fromEntries(items.map(i=>[i.id,{to:'',cond:i.condition||'Good'}])));
+  const setP=(id,k,v)=>setPlan(p=>({...p,[id]:{...p[id],[k]:v}}));
+  const all=v=>{setBulk(v);setPlan(p=>Object.fromEntries(Object.keys(p).map(id=>[id,{...p[id],to:v}])))};
+  const seats=licenses.filter(l=>namesOf(l).includes(name)).map(l=>l.name);
+  async function go(){
+    setBusy(true);
+    for(const old of items){
+      const{to,cond}=plan[old.id],t=to.trim(),tg=t&&others.find(e=>e.name.toLowerCase()===t.toLowerCase());
+      const base={...old,condition:cond,photo:'',immHead:'',empStatus:'',purpose:''};
+      const item=t?{...base,user:tg?tg.name:t,status:'In Use',empId:tg?tg.empId:'',position:tg?tg.position:'',dept:tg?tg.dept:'',contact:tg?tg.contact:'',email:tg?tg.email:''}
+        :{...base,status:old.status==='In Use'?'Available':old.status,user:'Unassigned',empId:'',position:'',dept:'',contact:'',email:''};
+      await dbPut('inventory',item);
+      const log={timestamp:fmtDate(),tag:item.id,name:item.name,action:t?'Check-Out':'Check-In',user:t?item.user:(item.location||'Storage'),notes:`Offload (${reason}): from ${name}${t?' to '+item.user:''}`};
+      await dbAdd('auditLogs',log);
+      setInventory(p=>p.map(x=>x.id===item.id?item:x));setAuditLogs(p=>[log,...p]);
+      await logCustody(setCustody,item,'Offload',{name,empId:old.empId,dept:old.dept},t?{name:item.user,empId:item.empId,dept:item.dept}:{name:'Storage'},{reason,condition:cond,handledBy:by,notes});
+    }
+    await logActivity(setActivity,`Offloaded ${name}: ${items.length} item(s)`,'var(--purple)');
+    toast(`${name} offloaded · custody history saved.`,'s');onClose();
+  }
+  return h('div',{className:'modal-veil',onClick:e=>{if(e.target===e.currentTarget&&!busy)onClose()}},
+    h('div',{className:'modal-box',style:{maxWidth:680}},
+      h('div',{className:'modal-hd'},h('div',{className:'modal-title'},h('i',{className:'fa-solid fa-user-minus'}),'Offload · '+name),h('button',{className:'modal-close',onClick:onClose},h('i',{className:'fa-solid fa-xmark'}))),
+      h('div',{className:'modal-bd'},
+        h('div',{className:'g2',style:{gap:12,marginBottom:12}},
+          h('div',{className:'fg'},h('label',null,'Reason'),h('select',{className:'fc',value:reason,onChange:e=>setReason(e.target.value)},['Resignation','Termination','End of contract','Department transfer','Replacement / upgrade','Lost or damaged','Other'].map(o=>h('option',{key:o},o)))),
+          h('div',{className:'fg'},h('label',null,'Give ALL units to (optional)'),h('input',{className:'fc',list:'off-emps',placeholder:'Employee name',value:bulk,onChange:e=>all(e.target.value)}))),
+        h('datalist',{id:'off-emps'},others.map(o=>h('option',{key:o.name,value:o.name}))),
+        h('div',{className:'hint',style:{marginBottom:6}},'For each unit: pick the new owner, or leave blank to return it to storage.'),
+        items.map((i,x)=>h('div',{key:i.id,className:'off-row',style:{animationDelay:x*50+'ms'}},
+          h('div',null,h('div',{className:'td-bold',style:{fontSize:12}},i.name),h('div',{className:'hint'},i.id)),
+          h('select',{className:'fc',value:plan[i.id].cond,onChange:e=>setP(i.id,'cond',e.target.value)},['New','Good','Fair','Damaged'].map(o=>h('option',{key:o},o))),
+          h('input',{className:'fc',list:'off-emps',placeholder:'→ Storage',value:plan[i.id].to,onChange:e=>setP(i.id,'to',e.target.value)}))),
+        h('div',{className:'fg',style:{marginTop:12}},h('label',null,'Notes'),h('textarea',{className:'fc',rows:2,value:notes,onChange:e=>setNotes(e.target.value),placeholder:'Handover notes, accessories received…'})),
+        seats.length>0&&h('div',{className:'auth-err',style:{background:'rgba(245,158,11,.08)',borderColor:'rgba(245,158,11,.3)',color:'var(--amber)'}},'Remember to reclaim licenses: '+seats.join(', '))),
+      h('div',{className:'modal-ft'},h('button',{className:'btn-cancel',onClick:onClose,disabled:busy},'Cancel'),h('button',{className:'btn-save',onClick:go,disabled:busy},busy?'Saving…':'Confirm offload'))));
+}
+function EmployeesTab({inventory,licenses,custody,setCustody,setInventory,setAuditLogs,setActivity,isAdmin,currentUser,onView,onJourney,signatures,onSign}){
+  const[q,setQ]=useState('');const[seg,setSeg]=useState('active');const[off,setOff]=useState(null);
   const people=useMemo(()=>{
     const m=new Map();
     inventory.forEach(i=>{const n=holderOf(i);if(!n)return;if(!m.has(n))m.set(n,[]);m.get(n).push(i)});
     return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
   },[inventory]);
-  const peopleRows=useMemo(()=>people.map(p=>({name:p[0],empId:p[1][0].empId||'',dept:p[1][0].dept||'',position:p[1][0].position||'',email:p[1][0].email||'',entry:p})),[people]);
+  const peopleRows=useMemo(()=>people.map(p=>({name:p[0],empId:p[1][0].empId||'',dept:p[1][0].dept||'',position:p[1][0].position||'',email:p[1][0].email||'',contact:p[1][0].contact||'',entry:p})),[people]);
   const peopleSearch=useFuse(peopleRows,[{name:'name',weight:3},{name:'empId',weight:2},{name:'dept',weight:1},{name:'position',weight:.7},{name:'email',weight:.7}]);
   const shown=q.trim()?(peopleSearch(q)||peopleRows).map(r=>r.entry):people;
+  const former=useMemo(()=>{
+    const act=new Set(people.map(p=>p[0])),m=new Map();
+    custody.forEach(c=>{if(!c.fromName||c.fromName==='Storage'||act.has(c.fromName))return;
+      if(!m.has(c.fromName))m.set(c.fromName,{name:c.fromName,empId:c.fromEmpId,dept:c.fromDept,tags:new Map(),last:0});
+      const f=m.get(c.fromName);f.tags.set(c.tag,c.assetName);f.last=Math.max(f.last,c.at||0)});
+    return [...m.values()].sort((a,b)=>b.last-a.last);
+  },[custody,people]);
+  const ql=q.trim().toLowerCase(),fShown=ql?former.filter(f=>(f.name+' '+f.empId+' '+f.dept).toLowerCase().includes(ql)):former;
   const issuerSig=signatures&&signatures.get('issuer:main');
-  async function offboard(name,items){
-    if(!isAdmin)return;
-    const seats=licenses.filter(l=>namesOf(l).includes(name)).map(l=>l.name);
-    if(!await askConfirm(`Return all ${items.length} item(s) held by ${name}?`+(seats.length?`\n\nAlso remember to reclaim licenses: ${seats.join(', ')}`:'')))return;
-    for(const old of items){
-      const item={...old,status:old.status==='In Use'?'Available':old.status,user:'Unassigned',empId:'',position:'',immHead:'',empStatus:'',purpose:'',dept:'',contact:'',email:'',photo:''};
-      await dbPut('inventory',item);
-      const log={timestamp:fmtDate(),tag:item.id,name:item.name,action:'Check-In',user:item.location||'Storage',notes:'Offboarding: returned by '+name};
-      await dbAdd('auditLogs',log);
-      setInventory(p=>p.map(x=>x.id===item.id?item:x));
-      setAuditLogs(p=>[log,...p]);
-    }
-    await logActivity(setActivity,`Offboarded ${name}: ${items.length} item(s) returned`,'var(--purple)');
-    toast(`Equipment returned for ${name}.`,'s');
-  }
+  const held=inventory.filter(holderOf),value=held.reduce((s,i)=>s+(parseFloat(i.cost)||0),0);
   return h('div',{className:'tab-pane'},
+    h('div',{className:'stats-row'},
+      h(Stat,{label:'Active Holders',val:people.length}),h(Stat,{label:'Assets Assigned',val:held.length,color:'var(--cyan)'}),
+      h(Stat,{label:'Value in Custody',val:fmtCost(value),color:'var(--green)'}),h(Stat,{label:'Offloads Logged',val:custody.filter(c=>c.type==='Offload').length,color:'var(--purple)'})),
     h('div',{className:'filter-bar'},
       h('div',{className:'search-wrap'},h('i',{className:'fa-solid fa-magnifying-glass'}),h('input',{className:'search-inp',placeholder:'Search employee, ID or department…',value:q,onChange:e=>setQ(e.target.value)})),
+      h('div',{className:'seg'},h('button',{className:seg==='active'?'on':'',onClick:()=>setSeg('active')},'Active ('+people.length+')'),h('button',{className:seg==='former'?'on':'',onClick:()=>setSeg('former')},'Former holders ('+former.length+')')),
       isAdmin&&h('button',{className:'btn-sm'+(issuerSig?' signed':''),onClick:()=>onSign({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Issuer signature'}),title:'Signature printed under Issued by on the Accountability Form'},h('i',{className:'fa-solid fa-pen-nib',style:{marginRight:5}}),issuerSig?'Issuer signature set':'Issuer signature'),
-      h('span',{className:'count'},shown.length+' employee'+(shown.length!==1?'s':''))
-    ),
+      h('span',{className:'count'},(seg==='active'?shown.length:fShown.length)+' employee'+((seg==='active'?shown.length:fShown.length)!==1?'s':''))),
+    seg==='former'?(fShown.length===0?h('div',{className:'panel'},h(Empty,{icon:'fa-user-clock',text:'No former holders yet. They appear here after an offload or transfer.'})):
+      h('div',{className:'card-grid'},fShown.map((f,x)=>h('div',{key:f.name,className:'tile gone',style:{animationDelay:x*50+'ms'}},
+        h('div',{className:'tile-top'},h('div',{className:'sb-avatar'},ini(f.name)),h('div',{className:'grow'},h('div',{className:'tile-title'},f.name),h('div',{className:'tile-sub'},[f.empId,f.dept].filter(Boolean).join(' · ')||'Former holder'))),
+        h('div',{className:'tile-meta'},h('span',null,f.tags.size+' unit'+(f.tags.size!==1?'s':'')+' held before'),h('strong',null,fmtAt(f.last))),
+        h('div',{className:'chips'},[...f.tags.entries()].map(([tag,nm])=>{const it=inventory.find(i=>i.id===tag),w=it?holderOf(it):'';return h('button',{key:tag,className:'chip',onClick:()=>onJourney(tag),title:nm},tag+' → '+(w||'Storage'))})))))):
     shown.length===0?h('div',{className:'panel'},h(Empty,{icon:'fa-id-badge',text:'No equipment is assigned to anyone yet.'})):
     h('div',{className:'card-grid'},shown.map(([name,items],x)=>{
       const f=items[0],seats=licenses.filter(l=>namesOf(l).includes(name)),sg=signatures&&signatures.get(sigKey(name));
@@ -3116,9 +3266,57 @@ function EmployeesTab({inventory,licenses,setInventory,setAuditLogs,setActivity,
         h('div',{className:'tile-actions'},
           h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses,{employee:sg&&sg.data,issuer:issuerSig&&issuerSig.data})},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
           isAdmin&&h('button',{className:'btn-sm'+(sg?' signed':''),onClick:()=>onSign({id:sigKey(name),name,kind:'employee',title:'Employee signature'})},h('i',{className:'fa-solid fa-signature'}),sg?' Signed':' Sign'),
-          isAdmin&&h('button',{className:'btn-sm danger',onClick:()=>offboard(name,items)},h('i',{className:'fa-solid fa-user-minus'}),' Offboard'))
+          isAdmin&&h('button',{className:'btn-sm danger',onClick:()=>setOff({name,items})},h('i',{className:'fa-solid fa-user-minus'}),' Offload'))
       );
-    }))
+    })),
+    off&&h(OffloadModal,{key:off.name,name:off.name,items:off.items,others:peopleRows.filter(p=>p.name!==off.name),licenses,setInventory,setAuditLogs,setActivity,setCustody,by:(currentUser&&(currentUser.name||currentUser.username))||'',onClose:()=>setOff(null)})
+  );
+}
+function CustodyTab({inventory,custody,setCustody,auditLogs,isAdmin,onJourney}){
+  const[q,setQ]=useState('');const[type,setType]=useState('All');const[view,setView]=useState('units');
+  const units=useMemo(()=>{
+    const m=new Map();custody.forEach(c=>{if(!m.has(c.tag))m.set(c.tag,[]);m.get(c.tag).push(c)});
+    return [...m.entries()].map(([tag,ev])=>{ev=ev.slice().sort((a,b)=>(a.at||0)-(b.at||0));const it=inventory.find(i=>i.id===tag);
+      return{tag,name:(it&&it.name)||ev[0].assetName,hs:holdings(ev),now:it?holderOf(it):'',gone:!it,last:ev[ev.length-1].at||0,who:ev.map(e=>e.fromName+' '+e.toName).join(' ')}}).sort((a,b)=>b.last-a.last);
+  },[custody,inventory]);
+  const uSearch=useFuse(units,[{name:'tag',weight:3},{name:'name',weight:2},{name:'who',weight:1.5}]);
+  const eSearch=useFuse(custody,[{name:'tag',weight:3},{name:'assetName',weight:2},{name:'fromName',weight:2},{name:'toName',weight:2},{name:'reason',weight:.5}]);
+  const evs=(q.trim()?(eSearch(q)||custody):custody).filter(e=>type==='All'||e.type===type);
+  const uShown=q.trim()?(uSearch(q)||units):units;
+  const mo=Date.now()-30*864e5;
+  const old=isAdmin&&custody.length===0?auditLogs.filter(l=>l.action==='Check-Out'&&l.user&&l.user!=='N/A').length:0;
+  async function backfill(){
+    const holder={};let last=0,n=0;
+    for(const l of [...auditLogs].reverse()){
+      const it=inventory.find(i=>i.id===l.tag)||{id:l.tag,name:l.name};
+      let at=Date.parse(l.timestamp);if(isNaN(at))at=last+1;at=Math.max(at,last+1);last=at;const cur=holder[l.tag];
+      const x={id:'imp-'+l.id,at,ts:l.timestamp,notes:l.notes&&l.notes!=='—'?l.notes:'Imported from audit log'};
+      if(l.action==='Check-Out'&&l.user&&l.user!=='N/A'){if(cur===l.user)continue;await logCustody(setCustody,it,cur?'Transfer':'Assign',cur?{name:cur}:null,{name:l.user},x);holder[l.tag]=l.user;n++}
+      else if(l.action==='Check-In'&&cur){await logCustody(setCustody,it,/^Offboarding/.test(l.notes||'')?'Offload':'Return',{name:cur},{name:'Storage'},x);holder[l.tag]='';n++}
+    }
+    toast(n+' past movement(s) rebuilt from the audit log.','s');
+  }
+  const feed=h(Table,{heads:['Date','Unit','From → To','Type','Reason','By'],rows:evs.map(e=>{const[ic,col]=CUSTODY_TYPES[e.type]||CUSTODY_TYPES.Transfer;
+    return h('tr',{key:e.id,style:{cursor:'pointer'},onClick:()=>onJourney(e.tag)},h('td',{className:'td-mono'},fmtAt(e.at,e.ts)),h('td',{className:'td-bold'},e.assetName+' · '+e.tag),
+      h('td',null,(e.fromName||'New asset')+' → ',h('strong',{style:{color:'var(--green)'}},e.toName||'—')),
+      h('td',null,h('span',{className:'badge',style:{color:col,background:'rgba(139,92,246,.1)'}},h('i',{className:'fa-solid '+ic,style:{fontSize:8,marginRight:3}}),e.type)),h('td',null,e.reason||'—'),h('td',null,e.handledBy||'—'))})});
+  return h('div',{className:'tab-pane'},
+    h('div',{className:'stats-row'},
+      h(Stat,{label:'Units Tracked',val:units.length}),h(Stat,{label:'Movements',val:custody.length,color:'var(--cyan)'}),
+      h(Stat,{label:'Offloads',val:custody.filter(c=>c.type==='Offload').length,color:'var(--purple)'}),h(Stat,{label:'Last 30 Days',val:custody.filter(c=>c.at>mo).length,color:'var(--green)'})),
+    old>0&&h('div',{className:'cust-banner'},h('span',null,h('i',{className:'fa-solid fa-wand-magic-sparkles',style:{marginRight:8,color:'var(--accent2)'}}),'No custody history yet, but your audit log has '+old+' past check-out(s). Rebuild the history from it?'),h('button',{className:'btn-save',onClick:backfill},'Rebuild history')),
+    h('div',{className:'filter-bar'},
+      h('div',{className:'search-wrap'},h('i',{className:'fa-solid fa-magnifying-glass'}),h('input',{className:'search-inp',placeholder:'Search unit, tag, previous or current owner…',value:q,onChange:e=>setQ(e.target.value)})),
+      h('div',{className:'seg'},h('button',{className:view==='units'?'on':'',onClick:()=>setView('units')},'By unit'),h('button',{className:view==='feed'?'on':'',onClick:()=>setView('feed')},'All movements')),
+      view==='feed'&&h('select',{className:'sel',value:type,onChange:e=>setType(e.target.value)},['All',...Object.keys(CUSTODY_TYPES)].map(o=>h('option',{key:o},o))),
+      h('button',{className:'btn-sm',onClick:()=>downloadCSV('JBSY_Custody_Ledger',['Date','Tag','Unit','Type','From','To','Reason','Condition','Handled By','Notes'],evs.map(e=>[e.ts,e.tag,e.assetName,e.type,e.fromName,e.toName,e.reason,e.condition,e.handledBy,e.notes]))},h('i',{className:'fa-solid fa-file-csv'}),' CSV'),
+      h('span',{className:'count'},(view==='units'?uShown.length+' unit':evs.length+' movement')+((view==='units'?uShown.length:evs.length)!==1?'s':''))),
+    custody.length===0?h('div',{className:'panel'},h(Empty,{icon:'fa-clock-rotate-left',text:'Nothing recorded yet. Every check-out, transfer, return and offload will appear here.'})):
+    view==='feed'?h('div',{className:'panel'},feed,evs.length===0&&h(Empty,{icon:'fa-magnifying-glass',text:'No matches.'})):
+    h('div',{className:'card-grid'},uShown.map((u,x)=>h('div',{key:u.tag,className:'tile clk'+(u.gone?' gone':''),style:{animationDelay:Math.min(x,12)*45+'ms'},onClick:()=>onJourney(u.tag)},
+      h('div',{className:'tile-top'},h('div',{className:'sb-avatar'},h('i',{className:'fa-solid fa-laptop',style:{fontSize:12}})),h('div',{className:'grow'},h('div',{className:'tile-title'},u.name),h('div',{className:'tile-sub'},u.tag+(u.gone?' · deleted':'')))),
+      h('div',{className:'tile-meta'},h('span',null,u.hs.length+' holder'+(u.hs.length!==1?'s':'')),h('strong',null,u.now?'With '+u.now:'In storage')),
+      h(Chain,{hs:u.hs,now:u.now,max:4}))))
   );
 }
 function LifecycleTab({inventory}){
