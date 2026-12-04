@@ -842,20 +842,13 @@ async function dbClear(store) {
   db.run(`DELETE FROM ${store}`);
   await saveDBToStorage();
 }
-function uid(){
-  const key='jbsy_tag_counter';
-  let next=parseInt(sessionStorage.getItem(key)||'0',10)+1;
-  sessionStorage.setItem(key,next);
-  return 'JBSY-'+String(next).padStart(4,'0');
-}
-function syncUidCounter(inv){
+function nextTag(inv){
   let max=0;
-  inv.forEach(i=>{
-    const m=i.id&&i.id.match(/^JBSY-(\d+)$/);
+  (inv||[]).forEach(i=>{
+    const m=i.id&&String(i.id).match(/^JBSY-(\d+)$/);
     if(m)max=Math.max(max,parseInt(m[1],10));
   });
-  const cur=parseInt(sessionStorage.getItem('jbsy_tag_counter')||'0',10);
-  if(max>cur)sessionStorage.setItem('jbsy_tag_counter',max);
+  return 'JBSY-'+String(max+1).padStart(4,'0');
 }
 function fmtCost(n){return '₱'+(parseFloat(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2})}
 function fmtDate(){return new Date().toLocaleString()}
@@ -1323,7 +1316,7 @@ function AssetModal({open,onClose,onSave,editing,inventory, initialSerial, templ
         const clean={};Object.keys(EMPTY).forEach(k=>clean[k]=editing[k]==null?'':editing[k]);
         setForm(clean);
       } else {
-        let id=uid();while(inventory.some(x=>x.id===id))id=uid();
+        const id=nextTag(inventory);
         const base={...EMPTY, ...(template||{}), id, serial: initialSerial || ''};if(!base.accessories)base.accessories=defaultAcc(base.category);setForm(base);
       }
       setErr('');
@@ -1419,7 +1412,7 @@ function AssetModal({open,onClose,onSave,editing,inventory, initialSerial, templ
           R.createElement('div',{className:'fg'},R.createElement('label',null,'Asset Tag ID *'),
             R.createElement('div',{style:{display:'flex',gap:6}},
               R.createElement('input',{className:'fc',style:{flex:1,fontFamily:'var(--mono)'},placeholder:'JBSY-0001',value:form.id,onChange:e=>set('id',e.target.value)}),
-              R.createElement('button',{className:'btn-sm',onClick:()=>set('id',uid())},R.createElement('i',{className:'fa-solid fa-dice'}))
+              R.createElement('button',{className:'btn-sm',onClick:()=>set('id',nextTag(inventory))},R.createElement('i',{className:'fa-solid fa-dice'}))
             )
           ),
           inp('Category','category',{type:'select',options:cats}),
@@ -2293,10 +2286,10 @@ function ReportsTab({inventory,auditLogs,maintLogs,isAdmin}){
     reader.onload=async ev=>{
       try{
         const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
-        const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);const tagPool=[...inventory];
         const asDate=v=>typeof v==='number'?new Date(Math.round((v-25569)*86400000)).toISOString().slice(0,10):(v||'');
         for(const r of rows){
-          const id=String(r['Asset Tag']||r['Asset Tag ID']||uid());
+          const id=String(r['Asset Tag']||r['Asset Tag ID']||nextTag(tagPool));tagPool.push({id});
           if(inventory.find(x=>x.id===id))continue;
           const item={id,name:r['Name']||'Imported',category:r['Category']||'Accessories',serial:String(r['Serial']||''),brand:r['Brand']||'',status:r['Status']||'Available',user:r['Employee Name']||r['Assigned To']||'Unassigned',empId:String(r['Employee ID']||''),position:r['Position / Title']||'',immHead:r['Immediate Head']||'',empStatus:r['Employment Status']||'',purpose:r['Purpose of Use']||'',dept:r['Department / Branch']||'',contact:String(r['Contact Number']||''),email:r['Company Email']||'',location:r['Location']||'',purchaseDate:asDate(r['Purchase Date']),warrantyDate:asDate(r['Warranty']),cost:parseFloat(r['Cost']||0),condition:r['Condition']||'Good',accessories:r['Accessories Included']||r['Accessories']||'',notes:r['Notes']||'Imported',attachment:''};
           await dbPut('inventory',item);
@@ -2582,7 +2575,6 @@ function App(){
       setLicenses(lic);setStock(stk);setStocktakes(takes.reverse());setSignatures(sigs||[]);setCustody((cust||[]).sort((a,b)=>(b.at||0)-(a.at||0)));
       const[inv,aud,maint,usr,act]=await Promise.all([dbAll('inventory'),dbAll('auditLogs'),dbAll('maintLogs'),dbAll('users'),dbAll('activity')]);
       setInventory(inv);setAuditLogs(aud);setMaintLogs(maint);setUsers(usr);setActivity(act);
-      syncUidCounter(inv);
       setLoaded(true);
       const sess=sessionStorage.getItem('jbsy_sess');
       if(sess){try{const{username}=JSON.parse(sess);const u=usr.find(x=>x.username===username);if(u)setCurrentUser(u)}catch(e){}}
