@@ -882,6 +882,7 @@ function ToastStack(){
 }
 /* ====================== LIBRARY LAYER: Fuse.js · signature_pad · driver.js · SweetAlert2 ====================== */
 const ISSUER_NAME='DANEL LUMANDAZ';
+const IT_NAME='JHON VINCENT G. SOSO';
 
 /* ---- SweetAlert2: styled replacement for window.confirm (falls back to confirm if the CDN is down) ---- */
 async function askConfirm(text,opts){
@@ -2692,7 +2693,7 @@ function App(){
       template
     }),
     R.createElement(CommandPalette,{open:palette,onClose:()=>setPalette(false),tabs:TABS,inventory,onTab:setTab,onView:openView,actions:[
-      ...(isAdmin?[{label:'Add new asset',icon:'fa-plus',run:()=>openAdd()},{label:'Set issuer signature (Accountability Form)',icon:'fa-signature',run:()=>setSigTarget({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Issuer signature'})}]:[]),
+      ...(isAdmin?[{label:'Add new asset',icon:'fa-plus',run:()=>openAdd()},{label:'Set Accounting Head signature (Accountability Form)',icon:'fa-signature',run:()=>setSigTarget({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Accounting Head signature'})},{label:'Set IT signature (Accountability Form)',icon:'fa-signature',run:()=>setSigTarget({id:'it:main',name:IT_NAME,kind:'it',title:'IT signature'})}]:[]),
       {label:'Toggle light / dark theme',icon:'fa-circle-half-stroke',run:()=>setTheme(t=>t==='dark'?'light':'dark')},
       {label:'Take the guided tour',icon:'fa-route',run:()=>runTour('overview')},
       {label:'Tips for this page',icon:'fa-circle-question',run:()=>runTour('page')},
@@ -3076,7 +3077,8 @@ async function accountabilityPDF(name,items,licenses,sigs){
   heading('Part D. Acknowledgment of Receipt');
   tbl({head:[['Role','Name','Signature','Date']],body:[
     ['Received by\n(Employee)',F('D_received_name',emp.name),S('D_received_signature',sigs.employee),F('D_received_date',dateStr)],
-    ['Issued by (IT / Admin / Supervisor)',F('D_issued_name',ISSUER),S('D_issued_signature',sigs.issuer),F('D_issued_date',dateStr)],
+    ['ACCOUNTING HEAD',F('D_issued_name',ISSUER),S('D_issued_signature',sigs.issuer),F('D_issued_date',dateStr)],
+    ['RECORD BY\n(IT)',F('D_it_name',IT_NAME),S('D_it_signature',sigs.it),F('D_it_date',dateStr)],
     ['Noted by (HR)',F('D_noted_name',HR),F('D_noted_signature',''),F('D_noted_date','')],
     ['Recorded by\n(Accounting)',F('D_recorded_name',ACCT),F('D_recorded_signature',''),F('D_recorded_date','')]],
     topFields:true,columnStyles:{0:{cellWidth:42},1:{cellWidth:46},2:{cellWidth:52},3:{cellWidth:42}},
@@ -3231,6 +3233,7 @@ function EmployeesTab({inventory,licenses,custody,setCustody,setInventory,setAud
   },[custody,people]);
   const ql=q.trim().toLowerCase(),fShown=ql?former.filter(f=>(f.name+' '+f.empId+' '+f.dept).toLowerCase().includes(ql)):former;
   const issuerSig=signatures&&signatures.get('issuer:main');
+  const itSig=signatures&&signatures.get('it:main');
   const held=inventory.filter(holderOf),value=held.reduce((s,i)=>s+(parseFloat(i.cost)||0),0);
   return h('div',{className:'tab-pane'},
     h('div',{className:'stats-row'},
@@ -3239,7 +3242,8 @@ function EmployeesTab({inventory,licenses,custody,setCustody,setInventory,setAud
     h('div',{className:'filter-bar'},
       h('div',{className:'search-wrap'},h('i',{className:'fa-solid fa-magnifying-glass'}),h('input',{className:'search-inp',placeholder:'Search employee, ID or department…',value:q,onChange:e=>setQ(e.target.value)})),
       h('div',{className:'seg'},h('button',{className:seg==='active'?'on':'',onClick:()=>setSeg('active')},'Active ('+people.length+')'),h('button',{className:seg==='former'?'on':'',onClick:()=>setSeg('former')},'Former holders ('+former.length+')')),
-      isAdmin&&h('button',{className:'btn-sm'+(issuerSig?' signed':''),onClick:()=>onSign({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Issuer signature'}),title:'Signature printed under Issued by on the Accountability Form'},h('i',{className:'fa-solid fa-pen-nib',style:{marginRight:5}}),issuerSig?'Issuer signature set':'Issuer signature'),
+      isAdmin&&h('button',{className:'btn-sm'+(issuerSig?' signed':''),onClick:()=>onSign({id:'issuer:main',name:ISSUER_NAME,kind:'issuer',title:'Accounting Head signature'}),title:'Signature printed under Accounting Head on the Accountability Form'},h('i',{className:'fa-solid fa-pen-nib',style:{marginRight:5}}),issuerSig?'Accounting Head signature set':'Accounting Head signature'),
+      isAdmin&&h('button',{className:'btn-sm'+(itSig?' signed':''),onClick:()=>onSign({id:'it:main',name:IT_NAME,kind:'it',title:'IT signature'}),title:'Signature printed under Record by (IT) on the Accountability Form'},h('i',{className:'fa-solid fa-pen-nib',style:{marginRight:5}}),itSig?'IT signature set':'IT signature'),
       h('span',{className:'count'},(seg==='active'?shown.length:fShown.length)+' employee'+((seg==='active'?shown.length:fShown.length)!==1?'s':''))),
     seg==='former'?(fShown.length===0?h('div',{className:'panel'},h(Empty,{icon:'fa-user-clock',text:'No former holders yet. They appear here after an offload or transfer.'})):
       h('div',{className:'card-grid'},fShown.map((f,x)=>h('div',{key:f.name,className:'tile gone',style:{animationDelay:x*50+'ms'}},
@@ -3256,7 +3260,7 @@ function EmployeesTab({inventory,licenses,custody,setCustody,setInventory,setAud
         h('div',{className:'chips'},items.map(i=>h('button',{key:i.id,className:'chip',onClick:()=>onView(i),title:i.name},i.id+' · '+i.name)),
           seats.map(l=>h('span',{key:l.id,className:'chip lic'},h('i',{className:'fa-solid fa-key'}),' '+l.name))),
         h('div',{className:'tile-actions'},
-          h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses,{employee:sg&&sg.data,issuer:issuerSig&&issuerSig.data})},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
+          h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses,{employee:sg&&sg.data,issuer:issuerSig&&issuerSig.data,it:itSig&&itSig.data})},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
           isAdmin&&h('button',{className:'btn-sm'+(sg?' signed':''),onClick:()=>onSign({id:sigKey(name),name,kind:'employee',title:'Employee signature'})},h('i',{className:'fa-solid fa-signature'}),sg?' Signed':' Sign'),
           isAdmin&&h('button',{className:'btn-sm danger',onClick:()=>setOff({name,items})},h('i',{className:'fa-solid fa-user-minus'}),' Offload'))
       );
