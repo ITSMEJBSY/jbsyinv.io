@@ -693,6 +693,19 @@ mark.hl{background:rgba(59,130,246,.3);color:inherit;border-radius:3px;padding:0
   .tbl-wrap tbody td[data-label=""]{padding-left:12px!important}
   .tbl-wrap tbody td[data-label=""]::before{display:none}
 }
+/* Colored icons */
+:where(i.fa-xmark),:where(i.fa-trash-can),:where(i.fa-trash),:where(i.fa-triangle-exclamation),:where(i.fa-circle-exclamation),:where(i.fa-video-slash),:where(i.fa-camera-slash),:where(i.fa-user-slash),:where(i.fa-user-minus),:where(i.fa-power-off),:where(i.fa-eraser){color:#ef4444}
+:where(i.fa-bell),:where(i.fa-key),:where(i.fa-hourglass-half),:where(i.fa-hourglass),:where(i.fa-bolt),:where(i.fa-bolt-lightning),:where(i.fa-sun),:where(i.fa-box-archive),:where(i.fa-user-clock),:where(i.fa-clock),:where(i.fa-peso-sign),:where(i.fa-flag-checkered){color:#f59e0b}
+:where(i.fa-circle-check),:where(i.fa-check-circle),:where(i.fa-check),:where(i.fa-check-square),:where(i.fa-user-check),:where(i.fa-user-plus),:where(i.fa-shield-check),:where(i.fa-clipboard-check),:where(i.fa-plus),:where(i.fa-recycle),:where(i.fa-heart-pulse),:where(i.fa-play),:where(i.fa-list-check),:where(i.fa-file-excel){color:#10b981}
+:where(i.fa-magnifying-glass),:where(i.fa-circle-info),:where(i.fa-circle-question),:where(i.fa-eye),:where(i.fa-database),:where(i.fa-server),:where(i.fa-laptop),:where(i.fa-laptop-code),:where(i.fa-table),:where(i.fa-table-list),:where(i.fa-upload),:where(i.fa-download),:where(i.fa-file-arrow-down),:where(i.fa-file-export),:where(i.fa-rotate),:where(i.fa-rotate-left),:where(i.fa-inbox),:where(i.fa-bars){color:#3b82f6}
+:where(i.fa-right-left),:where(i.fa-route),:where(i.fa-clock-rotate-left),:where(i.fa-qrcode),:where(i.fa-barcode),:where(i.fa-video),:where(i.fa-camera),:where(i.fa-calendar-days),:where(i.fa-right-to-bracket),:where(i.fa-right-from-bracket),:where(i.fa-arrow-right),:where(i.fa-id-badge),:where(i.fa-id-card),:where(i.fa-wave-square){color:#06b6d4}
+:where(i.fa-user),:where(i.fa-users),:where(i.fa-user-shield),:where(i.fa-lock),:where(i.fa-signature),:where(i.fa-pen-nib),:where(i.fa-pen-to-square),:where(i.fa-file-signature),:where(i.fa-wand-magic-sparkles),:where(i.fa-moon),:where(i.fa-circle-half-stroke),:where(i.fa-clone),:where(i.fa-dice){color:#8b5cf6}
+:where(i.fa-print),:where(i.fa-chart-pie),:where(i.fa-chart-bar),:where(i.fa-file-pdf),:where(i.fa-file-csv),:where(i.fa-boxes-stacked),:where(i.fa-box-open),:where(i.fa-building),:where(i.fa-toolbox),:where(i.fa-screwdriver-wrench),:where(i.fa-clipboard-list),:where(i.fa-grip){color:#ec4899}
+i.fa-solid:where(:not([class*="fa-xmark"])){}
+.btn-primary i,.btn-save i,.btn-rep i,.seg button.on i,.tl-dot i,.sb-brand-icon i,.sb-avatar i,.jbsy-swal-ok i,.nav-btn.active i{color:inherit!important}
+.btn-save i,.btn-rep i,.btn-primary i,.seg button.on i,.tl-dot i{color:#fff!important}
+.nav-btn.active i{color:var(--accent2)!important}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:6px;vertical-align:middle;animation:nowGlow 2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -3156,6 +3169,16 @@ function Chain({hs,now,max}){
       h('span',{className:'cn'+(i===sh.length-1&&x.name===now?' now':''),style:{animationDelay:i*80+'ms'}},h('b',null,ini(x.name)),x.name))),
     sh.length===0&&h('span',{className:'hint'},'No holders yet'));
 }
+function LiveHeld({hs}){
+  const[now,setNow]=useState(Date.now());
+  const open=hs.some(x=>x.start&&!x.end);
+  useEffect(()=>{if(!open)return;const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[open]);
+  const ms=hs.reduce((t,x)=>t+(x.start?(x.end||now)-x.start:0),0);
+  if(!ms)return '\u2014';
+  const sec=Math.floor(ms/1000),d=Math.floor(sec/86400),hr=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),sc=sec%60;
+  const txt=(d?d+'d ':'')+(d||hr?hr+'h ':'')+m+'m '+sc+'s';
+  return h('span',{style:{fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap',fontSize:'.8em'}},txt,open&&h('span',{className:'live-dot',title:'Live'}));
+}
 function UnitJourney({tag,inventory,custody,onClose,onView}){
   const it=inventory.find(i=>i.id===tag),all=custody.filter(c=>c.tag===tag);
   const asc=all.slice().sort((a,b)=>(a.at||0)-(b.at||0)),hs=holdings(asc),now=it?holderOf(it):'';
@@ -3166,7 +3189,7 @@ function UnitJourney({tag,inventory,custody,onClose,onView}){
       h('div',{className:'modal-bd'},
         h('div',{className:'tile-title',style:{fontSize:16}},(it&&it.name)||(all[0]&&all[0].assetName)||tag),
         h('div',{className:'tile-sub',style:{margin:'4px 0 14px'}},now?'Currently with '+now:'Currently in storage'+(it?'':' · record deleted')),
-        h('div',{className:'stats-row',style:{marginBottom:14}},h(Stat,{label:'Holders',val:hs.length}),h(Stat,{label:'Movements',val:all.length}),h(Stat,{label:'Total time held',val:heldMs?fmtDur(heldMs):'—'})),
+        h('div',{className:'stats-row',style:{marginBottom:14}},h(Stat,{label:'Holders',val:hs.length}),h(Stat,{label:'Movements',val:all.length}),h(Stat,{label:'Total time held',val:h(LiveHeld,{hs})})),
         h(Chain,{hs,now}),
         h('div',{style:{height:16}}),
         all.length?h(Timeline,{evts:all}):h(Empty,{icon:'fa-clock-rotate-left',text:'No custody history yet.'})),
