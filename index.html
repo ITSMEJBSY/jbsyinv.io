@@ -992,7 +992,7 @@ function SignatureModal({target,existing,onClose,onSave,onRemove,by}){
     const data=padRef.current&&padRef.current.export();
     if(!data){toast('Draw a signature first','w');return}
     setBusy(true);
-    try{await onSave({id:target.id,name:target.name,kind:target.kind,data,ts:fmtDate(),signedBy:by||''});onClose()}
+    try{await onSave({id:target.id,name:target.name,kind:target.kind,data,ts:fmtDate(),at:Date.now(),signedBy:by||''});onClose()}
     finally{setBusy(false)}
   }
   return h('div',{className:'modal-veil',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
@@ -1934,7 +1934,7 @@ function CheckoutTab({inventory,auditLogs,setAuditLogs,setInventory,setCustody,i
     let signed=false;
     if(action==='Check-Out'&&sigRef.current&&!sigRef.current.isEmpty()){
       const data=sigRef.current.export();
-      if(data&&user&&user.trim()){await saveSignature({id:sigKey(user),name:user.trim(),kind:'employee',data,ts:fmtDate(),signedBy:(currentUser&&(currentUser.name||currentUser.username))||''},true);signed=true}
+      if(data&&user&&user.trim()){await saveSignature({id:sigKey(user),name:user.trim(),kind:'employee',data,ts:fmtDate(),at:Date.now(),signedBy:(currentUser&&(currentUser.name||currentUser.username))||''},true);signed=true}
       else toast('Enter the employee name to keep the signature','w');
     }
     if(sigRef.current)sigRef.current.clear();
@@ -2878,6 +2878,7 @@ function migrateDB(){
   `);
   ['attachment','empId','position','immHead','empStatus','purpose','dept','contact','email','photo','accessories'].forEach(c=>{try{db.run(`ALTER TABLE inventory ADD COLUMN ${c} TEXT`)}catch(e){}});
   ['passwordHash','created'].forEach(c=>{try{db.run(`ALTER TABLE users ADD COLUMN ${c} TEXT`)}catch(e){}});
+  try{db.run('ALTER TABLE signatures ADD COLUMN at INTEGER')}catch(e){}
 }
 async function xPut(table,item){
   if(!EXTRA_TABLES.includes(table))return;
@@ -2976,6 +2977,8 @@ async function accountabilityPDF(name,items,licenses,sigs){
   const pick=k=>uniq(k)[0]||'';
   const emp={name:name,id:pick('empId'),pos:pick('position'),head:pick('immHead'),status:pick('empStatus'),purpose:uniq('purpose').join('; '),dept:pick('dept'),contact:pick('contact'),email:pick('email')};
   const now=new Date(),p2=n=>String(n).padStart(2,'0');
+  const fmtSignAt=t=>{const d=new Date(t);let hr=d.getHours();const ap=hr>=12?'PM':'AM';hr=hr%12||12;return p2(d.getMonth()+1)+'/'+p2(d.getDate())+'/'+d.getFullYear()+' '+hr+':'+p2(d.getMinutes())+' '+ap};
+  const empSignDate=sigs&&sigs.employee&&sigs.employeeAt?fmtSignAt(sigs.employeeAt):(sigs&&sigs.employee?fmtSignAt(Date.now()):'');
   const dateStr=p2(now.getMonth()+1)+'/'+p2(now.getDate())+'/'+now.getFullYear();
   const formNo=nextEafNo(now);
   const money=v=>(parseFloat(v)||0).toLocaleString('en-PH',{minimumFractionDigits:2});
@@ -3089,7 +3092,7 @@ async function accountabilityPDF(name,items,licenses,sigs){
   y+=12;
   heading('Part D. Acknowledgment of Receipt');
   tbl({head:[['Role','Name','Signature','Date']],body:[
-    ['Received by\n(Employee)',F('D_received_name',emp.name),S('D_received_signature',sigs.employee),F('D_received_date',dateStr)],
+    ['Received by\n(Employee)',F('D_received_name',emp.name),S('D_received_signature',sigs.employee),F('D_received_date',empSignDate)],
     ['ACCOUNTING HEAD',F('D_issued_name',ISSUER),S('D_issued_signature',sigs.issuer),F('D_issued_date',dateStr)],
     ['RECORD BY\n(IT)',F('D_it_name',IT_NAME),S('D_it_signature',sigs.it),F('D_it_date',dateStr)],
     ['Noted by (HR)',F('D_noted_name',HR),F('D_noted_signature',''),F('D_noted_date','')],
@@ -3283,7 +3286,7 @@ function EmployeesTab({inventory,licenses,custody,setCustody,setInventory,setAud
         h('div',{className:'chips'},items.map(i=>h('button',{key:i.id,className:'chip',onClick:()=>onView(i),title:i.name},i.id+' · '+i.name)),
           seats.map(l=>h('span',{key:l.id,className:'chip lic'},h('i',{className:'fa-solid fa-key'}),' '+l.name))),
         h('div',{className:'tile-actions'},
-          h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses,{employee:sg&&sg.data,issuer:issuerSig&&issuerSig.data,it:itSig&&itSig.data})},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
+          h('button',{className:'btn-sm',onClick:()=>accountabilityPDF(name,items,licenses,{employee:sg&&sg.data,employeeAt:sg&&sg.at,issuer:issuerSig&&issuerSig.data,it:itSig&&itSig.data})},h('i',{className:'fa-solid fa-file-signature'}),' Form PDF'),
           isAdmin&&h('button',{className:'btn-sm'+(sg?' signed':''),onClick:()=>onSign({id:sigKey(name),name,kind:'employee',title:'Employee signature'})},h('i',{className:'fa-solid fa-signature'}),sg?' Signed':' Sign'),
           isAdmin&&h('button',{className:'btn-sm danger',onClick:()=>setOff({name,items})},h('i',{className:'fa-solid fa-user-minus'}),' Offload'))
       );
